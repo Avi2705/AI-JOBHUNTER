@@ -1,0 +1,27 @@
+/* ── Logo Marquee — pure CSS infinite scroll ─────────────────────────────────
+   No JavaScript. No network requests. Just CSS animation.
+   The logo list is doubled in JSX so when we translate -50% the loop
+   is seamless — the second half looks identical to the first.
+────────────────────────────────────────────────────────────────────────────── */
+
+.logo-marquee {
+  width: max-content;
+  animation: marquee-scroll 28s linear infinite;
+  will-change: transform; /* promote to GPU layer for smooth animation */
+}
+
+.logo-marquee:hover {
+  animation-play-state: paused; /* pause on hover so users can read */
+}
+
+@keyframes marquee-scroll {
+  0%   { transform: translateX(0); }
+  100% { transform: translateX(-50%); /* -50% = exactly one copy's width */ }
+}
+
+/* Respect reduced motion preference */
+@media (prefers-reduced-motion: reduce) {
+  .logo-marquee {
+    animation: none;
+  }
+}

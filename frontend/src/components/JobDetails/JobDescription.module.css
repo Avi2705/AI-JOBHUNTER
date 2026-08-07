@@ -1,0 +1,53 @@
+/* ── Rendered HTML job description styles ─────────────────────────────────── */
+
+.descriptionContainer {
+  font-size: 14px;
+  line-height: 1.7;
+  color: #374151;
+}
+
+.descriptionContainer h2 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #111827;
+  margin: 1.2em 0 0.5em;
+}
+
+.descriptionContainer h2:first-child {
+  margin-top: 0;
+}
+
+.descriptionContainer p {
+  margin: 0.5em 0;
+  color: #4b5563;
+}
+
+.descriptionContainer ul,
+.descriptionContainer ol {
+  padding-left: 1.4em;
+  margin: 0.5em 0;
+  list-style-type: disc;
+}
+
+.descriptionContainer ol {
+  list-style-type: decimal;
+}
+
+.descriptionContainer li {
+  margin: 0.3em 0;
+  color: #4b5563;
+}
+
+.descriptionContainer strong,
+.descriptionContainer b {
+  font-weight: 600;
+  color: #111827;
+}
+
+.descriptionContainer u {
+  text-decoration: underline;
+}
+
+.descriptionContainer i {
+  font-style: italic;
+}
