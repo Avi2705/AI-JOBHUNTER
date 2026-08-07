@@ -1,79 +1,64 @@
 import React from "react";
-import happyPeople from "../assets/media/happyRecruiters.svg";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useSelector } from "react-redux";
 
-function HomeRecruiters() {
+const FEATURES = [
+  { icon: "fa-users",            color: "text-blue-500",   bg: "bg-blue-50",   title: "8M+ Candidates",       desc: "Access millions of startup-ready candidates with verified profiles." },
+  { icon: "fa-rocket",           color: "text-orange-500", bg: "bg-orange-50", title: "Setup in 10 Minutes",  desc: "Get job posts, company branding and HR tools live — for free." },
+  { icon: "fa-table-columns",    color: "text-green-600",  bg: "bg-green-50",  title: "Free ATS Included",    desc: "Built-in applicant tracking or integrate your existing ATS." },
+  { icon: "fa-wand-magic-sparkles", color: "text-purple-500", bg: "bg-purple-50", title: "AI Resume Ranking", desc: "Let AI rank applicants by fit so you focus on the best candidates." },
+];
+
+export default function HomeRecruiters() {
+  const { userData } = useSelector((s) => s.auth);
+  const navigate = useNavigate();
+
   return (
-    <div className="md:flex px-7 md:px-10 py-8 font-Poppins">
-      <div className="md:w-1/2 px-3 md:px-16">
-        <div>
-          <p className="text-xl font-medium">NEED TALENT?</p>
-        </div>
-        <div>
-          <h3 className="text-4xl font-semibold md:mr-28 my-7">
-            Why recruiters love us
-          </h3>
-        </div>
+    <section className="bg-white py-20">
+      <div className="max-w-6xl mx-auto px-4">
+        <div className="flex flex-col lg:flex-row-reverse gap-16 items-center">
 
-        <div className="flex flex-col gap-8 text-left">
-          <div className="flex items-center justify-center gap-4">
-            <img src="https://assets-global.website-files.com/636dd759d71287e8ac7e6280/636dd759d7128716b37e63bb_Team.svg" />
-            <p>
-              <span className="font-semibold">8 million </span>
-              responsive and startup-ready candidates, with all the information
-              you need to vet them
-            </p>
+          {/* Right — illustration placeholder */}
+          <div className="lg:w-5/12 flex justify-center">
+            <div className="w-64 h-64 rounded-3xl bg-gradient-to-br from-blue-600 to-blue-700 flex flex-col items-center justify-center shadow-xl gap-4">
+              <i className="fa-solid fa-building text-7xl text-white/40" />
+              <p className="text-white/80 font-semibold text-sm">For Recruiters</p>
+            </div>
           </div>
 
-          <div className="flex items-center justify-center gap-4">
-            <img src="https://assets-global.website-files.com/636dd759d71287e8ac7e6280/636dd759d7128708fd7e63b6_Settings.svg" />
-            <p>
-              Everything you need to kickstart your recruiting - get job posts,
-              company branding, and HR tools set up within
-              <span className="font-semibold"> 10 minutes, for free</span>
-            </p>
-          </div>
+          {/* Left — features */}
+          <div className="lg:w-7/12">
+            <p className="text-primary font-semibold text-sm uppercase tracking-wider mb-2">Need Talent?</p>
+            <h2 className="text-3xl font-bold text-gray-900 mb-8">Why recruiters love us</h2>
 
-          <div className="flex items-center justify-center gap-4">
-            <img src="https://assets-global.website-files.com/636dd759d71287e8ac7e6280/636dd759d71287316a7e63c1_Template.svg" />
-            <p>
-              A free
-              <span className="font-semibold">applicant tracking system,</span>
-              or free integration with any ATS you may already use
-            </p>
-          </div>
-          <div className="flex items-center justify-center gap-4">
-            <p>
-              Plus, we can do the vetting for you! With <u>Curated</u>, we
-              review the world's top tech talent and highlight candidates
-              directly to you 2x a week.
-            </p>
-          </div>
-        </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-8">
+              {FEATURES.map((f) => (
+                <div key={f.title} className="flex items-start gap-4 bg-base-200 rounded-xl p-4">
+                  <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${f.bg}`}>
+                    <i className={`fa-solid ${f.icon} ${f.color}`} />
+                  </div>
+                  <div>
+                    <p className="font-semibold text-gray-800 text-sm">{f.title}</p>
+                    <p className="text-gray-500 text-xs mt-0.5">{f.desc}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
 
-        {/* Buttons */}
-        <div className="my-10">
-          <Link to="/login">
-            <button className="border border-gray-300 text-black font-medium py-2 px-5 rounded-xl md:shadow hover:bg-green-300 hover:border-green-500 duration-500 mr-5 md:hover:scale-105">
-              Learn more
-            </button>
-          </Link>
-          <Link to="/signup">
-            <button className="bg-black text-white font-medium py-2 px-5 rounded-xl  hover:bg-green-700 duration-500 md:hover:scale-105 md:shadow">
-              Sign up now
-            </button>
-          </Link>
+            <div className="flex gap-3">
+              <Link to="/company-onboarding" className="btn btn-primary text-white px-6">
+                Post a Job — Free
+              </Link>
+              <button
+                onClick={() => navigate(userData?._id ? "/dashboard/home" : "/login")}
+                className="btn btn-outline btn-primary px-6"
+              >
+                View Dashboard
+              </button>
+            </div>
+          </div>
         </div>
       </div>
-      {/* Right */}
-
-      <div className="md:w-1/2">
-        <div className="sm:p-20 md:p-0">
-          <img src={happyPeople} className="md:w-11/12" />
-        </div>
-      </div>
-    </div>
+    </section>
   );
 }
-
-export default HomeRecruiters;

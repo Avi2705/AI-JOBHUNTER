@@ -4,9 +4,9 @@ import InputField from "../Common/FormComponents/InputField";
 import TextArea from "../Common/FormComponents/TextArea";
 import CompanySearch from "../Common/CompanySearch";
 import Checkbox from "../Common/FormComponents/Checkbox";
-import { userService } from "../../services/userService.js";
+import { userService } from "../../services/userService";
 import { useSelector } from "react-redux";
-import useUpdateUserData from "../../hooks/useUpdateUserData.jsx";
+import useUpdateUserData from "../../hooks/useUpdateUserData";
 
 function WorkExperienceForm({
   setShowAddWorkExperience,
@@ -92,7 +92,7 @@ function WorkExperienceForm({
     try {
       const res = await userService.updateUserProfile(update);
       setSaving(false);
-      if (res.status === 200) {
+      if (res.statusCode === 200) {
         updateUser();
         setShowAddWorkExperience(false);
         setWorkExperienceFormData(initialFormData);
@@ -227,18 +227,8 @@ function WorkExperienceForm({
           />
         </div>
         <div className="flex gap-6 my-4 justify-end">
-          <SubmissionButton
-            type="button"
-            onClick={handleCancel}
-            color="white"
-            label="Cancel"
-          />
-          <SubmissionButton
-            type="submit"
-            onClick={handleFormSubmit}
-            color="black"
-            label={saving ? "Saving..." : "Save"}
-          />
+          <SubmissionButton type="button" onClick={handleCancel} variant="secondary" label="Cancel" />
+          <SubmissionButton type="submit" onClick={handleFormSubmit} variant="primary" label={saving ? "Saving..." : "Save"} loading={saving} />
         </div>
       </form>
     </div>

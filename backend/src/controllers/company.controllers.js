@@ -3,6 +3,7 @@ import { asyncHandler } from "../utils/asyncHandler.js";
 import { Job } from "../models/job.model.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { User } from "../models/user.model.js";
+import mongoose from "mongoose";
 const getAllJobListings = asyncHandler(async (req, res) => {
   const { _id, role } = req.user;
   if (role !== "employer") {
@@ -15,7 +16,7 @@ const getAllJobListings = asyncHandler(async (req, res) => {
   if (!jobListings) {
     return res
       .status(200)
-      .json(new ApiResponse(200, {}, "No job listings found"));
+      .json(new ApiResponse(200, [], "No active job listings found"));
   }
 
   return res
@@ -36,7 +37,7 @@ const getActiveJobListings = asyncHandler(async (req, res) => {
   if (!jobListings) {
     return res
       .status(200)
-      .json(new ApiResponse(200, {}, "No job listings found"));
+      .json(new ApiResponse(200, [], "No inactive job listings found"));
   }
   return res
     .status(200)
@@ -79,20 +80,22 @@ const getAllApplications = asyncHandler(async (req, res) => {
   if (role !== "employer") {
     throw new ApiError(401, "Unauthorized request, only employers are allowed");
   }
+
+  const { jobId } = req.query;
+
+  const matchStage = {
+    employer: new mongoose.Types.ObjectId(_id),
+  };
+
+  // if a specific jobId is passed, filter to that job only
+  if (jobId) {
+    matchStage._id = new mongoose.Types.ObjectId(jobId);
+  }
+
   const applicants = await Job.aggregate([
-    {
-      $match: {
-        employer: _id,
-      },
-    },
-    {
-      $match: {
-        "applicants.0": { $exists: true },
-      },
-    },
-    {
-      $unwind: "$applicants",
-    },
+    { $match: matchStage },
+    { $match: { "applicants.0": { $exists: true } } },
+    { $unwind: "$applicants" },
     {
       $project: {
         _id: 1,
@@ -108,30 +111,32 @@ const getAllApplications = asyncHandler(async (req, res) => {
     const applicantId = application.applicant;
     const jobId = application.job;
 
-    const applicatProfilePromise = User.findById(applicantId)
+    const applicantProfilePromise = User.findById(applicantId)
       .select(
-        "_id userProfile.profilePicture userProfile.address userProfile.bio userProfile.location userProfile.yearsOfExperience userProfile.socialProfiles userProfile.workExperience userProfile.education userProfile.skills userProfile.name userProfile.resume "
+        "_id userProfile.profilePicture userProfile.address userProfile.bio userProfile.location userProfile.yearsOfExperience userProfile.socialProfiles userProfile.workExperience userProfile.education userProfile.skills userProfile.name userProfile.resume"
       )
       .exec();
     const jobDetailsPromise = Job.findById(jobId).select("_id title").exec();
 
     const [applicantProfile, jobDetails] = await Promise.all([
-      applicatProfilePromise,
+      applicantProfilePromise,
       jobDetailsPromise,
     ]);
 
-    final.push({ applicantProfile, jobDetails });
+    if (applicantProfile && jobDetails) {
+      final.push({ applicantProfile, jobDetails });
+    }
   }
 
   if (!final || final.length === 0) {
     return res
       .status(200)
-      .json(new ApiResponse(200, {}, "No job listings found"));
+      .json(new ApiResponse(200, [], "No applications found"));
   }
 
   return res
     .status(200)
-    .json(new ApiResponse(200, final, "Job listings fetched successfully"));
+    .json(new ApiResponse(200, final, "Applications fetched successfully"));
 });
 
 const getShortListedCandidates = asyncHandler(async (req, res) => {
@@ -142,7 +147,7 @@ const getShortListedCandidates = asyncHandler(async (req, res) => {
   const shortlistedCandidates = await Job.aggregate([
     {
       $match: {
-        employer: _id,
+        employer: new mongoose.Types.ObjectId(_id),
       },
     },
     {
@@ -186,12 +191,12 @@ const getShortListedCandidates = asyncHandler(async (req, res) => {
   if (!final || final.length === 0) {
     return res
       .status(200)
-      .json(new ApiResponse(200, {}, "No job listings found"));
+      .json(new ApiResponse(200, [], "No shortlisted candidates found"));
   }
 
   return res
     .status(200)
-    .json(new ApiResponse(200, final, "Job listings fetched successfully"));
+    .json(new ApiResponse(200, final, "Shortlisted candidates fetched successfully"));
 });
 
 const removeFromApplications = asyncHandler(async (req, res) => {
@@ -292,3 +297,5 @@ export {
   shortlistCandidate,
   removeFromShortlist,
 };
+
+

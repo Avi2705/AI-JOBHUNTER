@@ -22,8 +22,13 @@ const cookieOptions = {
   secure: process.env.NODE_ENV === "production",
   sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
   maxAge: 1000 * 60 * 60 * 24 * 7,
-  domain:
-    process.env.NODE_ENV === "production" ? "noobnarayan.in" : "localhost",
+};
+
+// clearCookie in Express v5 must not receive maxAge
+const clearCookieOptions = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
 };
 
 const generateAccessAndRefereshTokens = async (userId) => {
@@ -43,7 +48,6 @@ const generateAccessAndRefereshTokens = async (userId) => {
     );
   }
 };
-
 const registerUser = asyncHandler(async (req, res) => {
   const { email, password, role, userProfile } = req.body;
 
@@ -66,7 +70,7 @@ const registerUser = asyncHandler(async (req, res) => {
   });
 
   const createdUser = await User.findById(user._id).select(
-    "-password -refreshtoken"
+    "-password -refreshToken"
   );
 
   if (!createdUser) {
@@ -104,6 +108,8 @@ const loginUser = asyncHandler(async (req, res) => {
   const { refreshToken, accessToken } = await generateAccessAndRefereshTokens(
     user._id
   );
+  // console.log("Generated Access Token:", accessToken);
+// console.log("Generated Refresh Token:", refreshToken);
 
   return res
     .status(200)
@@ -133,8 +139,8 @@ const logoutUser = asyncHandler(async (req, res) => {
 
   return res
     .status(200)
-    .clearCookie("accessToken", cookieOptions)
-    .clearCookie("refreshToken", cookieOptions)
+    .clearCookie("accessToken", clearCookieOptions)
+    .clearCookie("refreshToken", clearCookieOptions)
     .json(new ApiResponse(200, {}, "User logged out"));
 });
 
@@ -174,8 +180,7 @@ const updateUserProfile = asyncHandler(async (req, res) => {
     "doneOnboarding",
     "companyName",
     "companyDescription",
-    "contactNumber",
-    "address",
+    
     "companySize",
     "companyLogo",
     "companySocialProfiles",
@@ -191,9 +196,7 @@ const updateUserProfile = asyncHandler(async (req, res) => {
   });
 
   if (!isValidOperation) {
-    return res
-      .status(400)
-      .send({ error: `Invalid updates! ${nonValidOperations.toString()}` });
+    throw new ApiError(400, `Invalid updates! ${nonValidOperations.toString()}`);
   }
 
   const userProfileUpdates = {};
@@ -207,10 +210,12 @@ const updateUserProfile = asyncHandler(async (req, res) => {
   }).select("-password");
 
   if (!user) {
-    return res.status(404).send();
+    return res.status(404).json(new ApiResponse(404, null, "User not found"));
   }
 
-  res.send(user);
+  return res
+    .status(200)
+    .json(new ApiResponse(200, user, "User profile updated successfully"));
 });
 
 const updateProfilePicture = asyncHandler(async (req, res) => {
@@ -260,7 +265,7 @@ const updateProfilePicture = asyncHandler(async (req, res) => {
       const splitUrl = oldProfilePictureUrl.split("/");
       const filenameWithExtension = splitUrl[splitUrl.length - 1];
       const imageId = filenameWithExtension.split(".")[0];
-      const res = await deleteFromCloudinary(imageId);
+      await deleteFromCloudinary(imageId);
     } catch (error) {
       throw new ApiError(
         304,
@@ -370,3 +375,5 @@ export {
   updateResume,
   userPublicProfile,
 };
+
+

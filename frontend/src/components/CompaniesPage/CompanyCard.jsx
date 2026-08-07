@@ -32,7 +32,11 @@ function CompanyCard({ bgColor, company }) {
               <span className="text-xs text-gray-500 flex gap-3 items-center ">
                 <i className="fa-solid fa-user-group"></i>
                 <p>
-                  {companySize.from}-{companySize.to} EMPLOYEES
+                  {typeof companySize === "object"
+                    ? `${companySize?.from || ""}–${companySize?.to || ""} EMPLOYEES`
+                    : companySize
+                    ? `${companySize} EMPLOYEES`
+                    : "Size not specified"}
                 </p>
               </span>
             </div>
@@ -62,7 +66,7 @@ function CompanyCard({ bgColor, company }) {
             </a>
           </div>
         </div>
-        {jobListings.length > 0 && (
+        {jobListings?.length > 0 && (
           <div className="flex flex-col gap-2 my-5">
             <h3 className="text-sm font-medium border-gray-600 border w-32 flex items-center justify-center rounded-md text-gray-800 bg-green-300">
               Active Listings

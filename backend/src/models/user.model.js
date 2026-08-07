@@ -1,6 +1,4 @@
 import mongoose, { Schema } from "mongoose";
-import { JobSeekerProfile } from "./jobSeekerProfile.model.js";
-import { CompanyProfile } from "./companyProfile.model.js";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
 const userSchema = new Schema(
@@ -8,7 +6,7 @@ const userSchema = new Schema(
     username: { type: String, required: true, unique: true },
     password: { type: String, required: true },
     email: { type: String, required: true, unique: true },
-    role: { type: String, required: true },
+    role: { type: String, required: true, enum: ["jobSeeker", "employer", "admin"] },
     refreshToken: String,
     userProfile: { type: Schema.Types.Mixed },
   },
@@ -18,10 +16,37 @@ const userSchema = new Schema(
 );
 
 userSchema.pre("save", function (next) {
+  if (!this.isNew) return next();
+
   if (this.role === "jobSeeker") {
-    this.userProfile = new JobSeekerProfile(this.userProfile);
+    // Merge defaults for jobSeeker profile onto the plain object
+    const defaults = {
+      doneOnboarding: false,
+      profilePicture:
+        "https://upload.wikimedia.org/wikipedia/commons/2/2c/Default_pfp.svg",
+      savedJobs: [],
+      skills: [],
+      certifications: [],
+      languages: [],
+      interests: [],
+      projectExperience: [],
+      education: [],
+      workExperience: [],
+      applications: [],
+      aiUseLimit: 1,
+    };
+    this.userProfile = { ...defaults, ...this.userProfile };
   } else if (this.role === "employer") {
-    this.userProfile = new CompanyProfile(this.userProfile);
+    // Merge defaults for employer profile onto the plain object
+    const defaults = {
+      doneOnboarding: false,
+      companyLogo:
+        "https://upload.wikimedia.org/wikipedia/commons/2/2c/Default_pfp.svg",
+      jobListings: [],
+      employeeBenefits: [],
+      aiUseLimit: 1,
+    };
+    this.userProfile = { ...defaults, ...this.userProfile };
   }
   next();
 });

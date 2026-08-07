@@ -1,182 +1,206 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import logo from "./assets/media/JobHunter.png";
 import { useDispatch, useSelector } from "react-redux";
 import { userService } from "../services/userService";
 import { logout } from "../store/authSlice";
+import logo from "./assets/media/JobHunter.png";
 
-function Navbar() {
-  const navLinks = [
-    {
-      title: "Home",
-      path: "/",
-    },
-    {
-      title: "Find Jobs",
-      path: "/jobs",
-    },
-    {
-      title: "Companies",
-      path: "/companies",
-    },
-  ];
-  const dispatch = useDispatch();
-  const { status, userData } = useSelector((store) => store.auth);
-  const [open, setOpen] = useState(false);
-  const [isOpen, setIsOpen] = useState(false);
-  const [profilePicture, setProfilePicture] = useState(
-    "https://upload.wikimedia.org/wikipedia/commons/2/2c/Default_pfp.svg"
-  );
+const DEFAULT_AVATAR = "https://upload.wikimedia.org/wikipedia/commons/2/2c/Default_pfp.svg";
+
+export default function Navbar() {
+  const dispatch  = useDispatch();
+  const navigate  = useNavigate();
+  const { status, userData } = useSelector((s) => s.auth);
+
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [dropOpen,   setDropOpen]   = useState(false);
+  const dropRef = useRef(null);
+
+  const avatar =
+    userData?.userProfile?.profilePicture ||
+    userData?.userProfile?.companyLogo ||
+    DEFAULT_AVATAR;
+
+  // Close dropdown on outside click
   useEffect(() => {
-    const profilePicture =
-      userData?.userProfile?.profilePicture ||
-      userData?.userProfile?.companyLogo;
-    setProfilePicture(profilePicture);
-  }, [userData]);
-  const toggleDropdown = () => setIsOpen(!isOpen);
+    const handler = (e) => {
+      if (dropRef.current && !dropRef.current.contains(e.target)) {
+        setDropOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
 
-  const handleLogout = () => {
-    userService
-      .logout()
-      .then(() => {
-        dispatch(logout());
-      })
-      .catch((error) => {
-        console.log(error);
-      });
+  const handleLogout = async () => {
+    try { await userService.logout(); } catch {}
+    dispatch(logout());
+    setDropOpen(false);
+    navigate("/");
   };
 
-  const navigate = useNavigate();
-
-  const activeStyle = "text-green-700 pb-4 border-b-2 border-green-700";
+  const navLinks = [
+    { title: "Home",      path: "/" },
+    { title: "Find Jobs", path: "/jobs" },
+    { title: "Companies", path: "/companies" },
+  ];
 
   return (
-    <div className="border-b w-full fixed top-0 left-0 font-Nunito z-50">
-      <div className="lg:flex items-center justify-between bg-white py-2.5 lg:px-10 px-7">
-        <div className="font-semibold text-xl cursor-pointer flex items-center text-gray-800">
-          <Link to="/" className="flex items-center font-Poppins">
-            <img
-              src={logo}
-              className="w-10 rounded-lg mr-3"
-              alt="JobHunter Logo"
-            />
-            / jobhunter
+    <nav className="fixed top-0 left-0 w-full bg-white border-b border-base-300 z-50 shadow-sm">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-16">
+
+          {/* Logo */}
+          <Link to="/" className="flex items-center gap-2 shrink-0">
+            <img src={logo} alt="JobHunter" className="h-9 w-9 rounded-lg" />
+            <span className="font-bold text-lg text-primary hidden sm:block">
+              JobHunter
+            </span>
           </Link>
-        </div>
 
-        <div
-          onClick={() => setOpen((pre) => !pre)}
-          className="text-3xl absolute right-8 top-3 cursor-pointer lg:hidden"
-        >
-          <i
-            className={open ? "fa-solid fa-x" : "fa-solid fa-bars"}
-            style={{ color: "#3fb337" }}
-          ></i>
-        </div>
-        <ul
-          className={`lg:flex lg:items-center lg:pb-0 pb-12 absolute lg:static bg-white lg:z-auto z-[-1] left-0 w-full lg:w-auto lg:pl-0 pl-9 transition-all duration-500 ease-in ${
-            open ? "top-20 " : "top-[-490px]"
-          }`}
-        >
-          {navLinks.map((link, index) => {
-            return (
-              <li
-                key={index}
-                className="lg:ml-8 text-base font-semibold lg:my-0 my-7"
-              >
-                <NavLink
-                  to={link.path}
-                  className={({ isActive }) =>
+          {/* Desktop nav links */}
+          <div className="hidden md:flex items-center gap-1">
+            {navLinks.map((l) => (
+              <NavLink
+                key={l.path}
+                to={l.path}
+                className={({ isActive }) =>
+                  `px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
                     isActive
-                      ? activeStyle
-                      : "text-gray-500 hover:text-green-700"
-                  }
-                >
-                  {link.title}
-                </NavLink>
-              </li>
-            );
-          })}
+                      ? "text-primary bg-blue-50"
+                      : "text-gray-600 hover:text-primary hover:bg-blue-50"
+                  }`
+                }
+              >
+                {l.title}
+              </NavLink>
+            ))}
+          </div>
 
-          {!status ? (
-            <div className=" lg:flex ">
-              <Link to="/login">
-                <button className="border border-gray-300 text-black font-bold py-1.5 px-5 rounded-md lg:ml-32 lg:ml-7 lg:shadow xl:ml-36 hover:bg-green-300 hover:border-green-500 duration-500 mr-5 lg:hover:scale-105">
+          {/* Right side */}
+          <div className="flex items-center gap-3">
+            {!status ? (
+              <>
+       <Link to="/login" className="btn btn-sm bg-white-600 hover:bg-gray-700 hover:bg-white text-black border-0 font-medium">
                   Login
-                </button>
-              </Link>
-              <Link to="/signup">
-                <button className="bg-black text-white font-bold py-1.5 px-5 rounded-md lg:ml hover:bg-green-700 duration-500 lg:hover:scale-105 lg:shadow">
+                </Link>
+                <Link to="/signup" className="btn btn-sm bg-blue-600 hover:bg-blue-700 text-white border-0 font-medium">
                   Sign Up
-                </button>
-              </Link>
-            </div>
-          ) : (
-            <>
-              <div className="px-20 flex gap-8 items-center justify-center">
-                <div>
-                  <span>
-                    <i className="fa-solid fa-bell text-xl text-gray-600"></i>
-                  </span>
-                </div>
-                <div className="relative shado">
-                  <div
-                    className="rounded-full h-9 w-9 hover:cursor-pointer overflow-hidden flex justify-center items-center border"
-                    onClick={() => {
-                      if (userData.role !== "employer") {
-                        toggleDropdown();
-                      } else {
-                        navigate("/dashboard/home");
-                      }
-                    }}
-                  >
-                    <img src={profilePicture} className="object-cover" />
-                  </div>
-                  {isOpen && (
-                    <div className="absolute right-0 mt-2 w-48 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5">
-                      <div
-                        className="py-1"
-                        role="menu"
-                        aria-orientation="vertical"
-                        aria-labelledby="options-menu"
-                      >
-                        <Link
-                          to="/profile"
-                          className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                          role="menuitem"
-                          onClick={toggleDropdown}
-                        >
-                          Edit Profile
-                        </Link>
-                        <Link
-                          to="/saved-jobs"
-                          className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                          role="menuitem"
-                          onClick={toggleDropdown}
-                        >
-                          Saved Jobs
-                        </Link>
-                        <p
-                          className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 hover:cursor-pointer"
-                          role="menuitem"
-                          onClick={() => {
-                            handleLogout();
-                            toggleDropdown();
-                          }}
-                        >
-                          Logout
-                        </p>
-                      </div>
+                </Link>
+              </>
+            ) : (
+              <div className="relative" ref={dropRef}>
+                <button
+                  onClick={() => setDropOpen((p) => !p)}
+                  className="flex items-center gap-2 p-1 rounded-full hover:bg-base-200 transition"
+                  aria-label="Profile menu"
+                >
+                  <div className="avatar">
+                    <div className="w-9 h-9 rounded-full ring ring-primary ring-offset-1">
+                      <img src={avatar} alt="avatar" className="object-cover" />
                     </div>
-                  )}
-                </div>
+                  </div>
+                  <span className="hidden lg:block text-sm font-medium text-gray-700 max-w-[120px] truncate">
+                    {userData?.userProfile?.name ||
+                      userData?.userProfile?.companyName ||
+                      "Account"}
+                  </span>
+                  <i className={`fa-solid fa-chevron-down text-xs text-gray-400 transition-transform ${dropOpen ? "rotate-180" : ""}`}></i>
+                </button>
+
+                {dropOpen && (
+                  <div className="absolute right-0 mt-2 w-52 bg-white rounded-xl shadow-lg border border-base-200 py-1 z-50">
+                    {/* Header */}
+                    <div className="px-4 py-2 border-b border-base-200">
+                      <p className="text-xs text-gray-400 capitalize">{userData?.role}</p>
+                      <p className="text-sm font-semibold text-gray-800 truncate">
+                        {userData?.userProfile?.name || userData?.userProfile?.companyName || userData?.email}
+                      </p>
+                    </div>
+
+                    {userData?.role === "admin" && (
+                      <Link to="/admin" onClick={() => setDropOpen(false)}
+                        className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-base-200">
+                        <i className="fa-solid fa-shield-halved w-4 text-primary"></i> Admin Dashboard
+                      </Link>
+                    )}
+                    {userData?.role === "employer" && (
+                      <>
+                        <Link to="/dashboard/home" onClick={() => setDropOpen(false)}
+                          className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-base-200">
+                          <i className="fa-solid fa-chart-line w-4 text-primary"></i> Dashboard
+                        </Link>
+                        <Link to="/dashboard/post-job" onClick={() => setDropOpen(false)}
+                          className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-base-200">
+                          <i className="fa-solid fa-plus w-4 text-primary"></i> Post a Job
+                        </Link>
+                        <Link to="/company-onboarding" onClick={() => setDropOpen(false)}
+                          className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-base-200">
+                          <i className="fa-solid fa-building w-4 text-primary"></i> Company Profile
+                        </Link>
+                      </>
+                    )}
+                    {userData?.role === "jobSeeker" && (
+                      <>
+                        <Link to="/profile" onClick={() => setDropOpen(false)}
+                          className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-base-200">
+                          <i className="fa-solid fa-user w-4 text-primary"></i> My Profile
+                        </Link>
+                        <Link to="/saved-jobs" onClick={() => setDropOpen(false)}
+                          className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-base-200">
+                          <i className="fa-solid fa-bookmark w-4 text-primary"></i> Saved Jobs
+                        </Link>
+                      </>
+                    )}
+
+                    <div className="border-t border-base-200 mt-1">
+                      <button onClick={handleLogout}
+                        className="flex items-center gap-2 w-full px-4 py-2.5 text-sm text-red-500 hover:bg-red-50">
+                        <i className="fa-solid fa-right-from-bracket w-4"></i> Logout
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
-            </>
-          )}
-        </ul>
+            )}
+
+            {/* Mobile hamburger */}
+            <button
+              className="md:hidden btn btn-ghost btn-sm p-1"
+              onClick={() => setMobileOpen((p) => !p)}
+              aria-label="Toggle menu"
+            >
+              <i className={`fa-solid ${mobileOpen ? "fa-x" : "fa-bars"} text-lg`}></i>
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile menu */}
+        {mobileOpen && (
+          <div className="md:hidden border-t border-base-200 py-3 space-y-1">
+            {navLinks.map((l) => (
+              <NavLink key={l.path} to={l.path}
+                onClick={() => setMobileOpen(false)}
+                className={({ isActive }) =>
+                  `block px-4 py-2.5 rounded-lg text-sm font-medium ${
+                    isActive ? "text-primary bg-blue-50" : "text-gray-600 hover:bg-base-200"
+                  }`
+                }
+              >
+                {l.title}
+              </NavLink>
+            ))}
+            {!status && (
+              <div className="flex gap-2 px-4 pt-2">
+       <Link to="/login" onClick={() => setMobileOpen(false)}
+                  className="flex-1 btn btn-sm bg-white-600 hover:bg-gray-700 hover:bg-white text-black border-0">Login</Link>
+                <Link to="/signup" onClick={() => setMobileOpen(false)}
+                  className="flex-1 btn btn-sm bg-blue-600 hover:bg-blue-700 text-white border-0">Sign Up</Link>
+              </div>
+            )}
+          </div>
+        )}
       </div>
-    </div>
+    </nav>
   );
 }
-
-export default Navbar;

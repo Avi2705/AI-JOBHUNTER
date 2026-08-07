@@ -28,8 +28,10 @@ const CompanySearch = ({ handleDropdown, width, companyName, label }) => {
   };
 
   useEffect(() => {
-    setSearchTerm(companyName);
-    setIsSearching(true);
+    if (companyName !== undefined) {
+      setSearchTerm(companyName);
+      setIsSearching(true);
+    }
   }, [companyName]);
 
   return (

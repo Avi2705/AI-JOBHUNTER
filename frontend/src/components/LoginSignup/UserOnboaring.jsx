@@ -63,37 +63,48 @@ function UserOnboaring() {
   const handleSubmission = async (e) => {
     e.preventDefault();
 
+    // Build a clean payload that matches the backend schema
     const data = {
-      address: { country: formData.location },
-      location: formData.location,
+      address:     { country: formData.location },
+      location:    formData.location,
       primaryRole: formData.primaryRole,
-      socialProfiles: {
-        linkedin: formData.linkedin || "",
-        github: "",
-        twitter: "",
-        portfolioWebsite: formData.website || "",
-      },
-      workExperience: [
+      // coerce to number — select sends string values like "1", "2"
+      yearsOfExperience: formData.yearsOfExperience
+        ? Number(formData.yearsOfExperience)
+        : 0,
+      doneOnboarding: true,
+    };
+
+    // Only include socialProfiles if the user actually filled them in
+    // Empty strings fail URL validation — skip them entirely
+    const socialProfiles = {};
+    if (formData.linkedin?.trim())  socialProfiles.linkedin         = formData.linkedin.trim();
+    if (formData.website?.trim())   socialProfiles.portfolioWebsite = formData.website.trim();
+    if (Object.keys(socialProfiles).length > 0) {
+      data.socialProfiles = socialProfiles;
+    }
+
+    // Only include workExperience if not unemployed and has a company
+    if (!formData.notEmployed && formData.companyName) {
+      data.workExperience = [
         {
           jobTitle: formData.title || "",
           company: {
-            name: formData.companyName || "",
-            logoUrl: formData.companyLogo || "",
-            domain: formData.companyDomain || "",
+            name:    formData.companyName || "",
+            // only include logoUrl if it's a real URL — empty string fails validation
+            ...(formData.companyLogo ? { logoUrl: formData.companyLogo } : {}),
           },
         },
-      ],
-      yearsOfExperience: formData.yearsOfExperience,
-      doneOnboarding: true,
-    };
+      ];
+    }
+
     try {
       const res = await userService.updateUserProfile(data);
-      console.log(res);
-      if (res.status === 200) {
+      if (res.statusCode === 200) {
         navigate("/jobs");
       }
     } catch (error) {
-      console.log(error);
+      console.error("Onboarding error:", error);
     }
   };
 

@@ -1,5 +1,5 @@
 import React from "react";
-import { Editor } from "@tinymce/tinymce-react";
+import MDEditor from "@uiw/react-md-editor";
 
 function TextEditor({
   label,
@@ -13,48 +13,61 @@ function TextEditor({
   handleGenerate,
   generatingDescription,
 }) {
-  const handleEditorChange = (content, editor) => {
-    onChange({ target: { name: id, value: content } });
+  const handleMarkdownChange = (markdown) => {
+    onChange({
+      target: {
+        name: id,
+        value: markdown || "",
+      },
+    });
   };
 
   return (
-    <div>
-      <label htmlFor={id} className="font-medium flex justify-between my-2.5">
+    <div data-color-mode="light" className="space-y-2">
+      {/* Label */}
+      <label
+        htmlFor={id}
+        className="font-medium flex items-center justify-between"
+      >
         <div className="flex items-center">
-          {label}
-          {isRequired && <span className="text-gray-500 ml-2">*</span>}
+          <span>{label}</span>
+          {isRequired && <span className="text-red-500 ml-1">*</span>}
         </div>
+
         {aiButton && (
-          <div className="flex justify-end">
-            <span
-              className={`bg-black w-36 py-1 px-1 text-xs text-white text-center rounded cursor-pointer ${
-                generatingDescription ? "hover:cursor-wait" : ""
-              }`}
-              onClick={handleGenerate}
-            >
-              {generatingDescription
-                ? "Generating... ⏳"
-                : "✨ Generate using AI"}
-            </span>
-          </div>
+          <button
+            type="button"
+            onClick={handleGenerate}
+            disabled={generatingDescription}
+            className={`px-4 py-2 rounded-md text-white text-sm transition ${
+              generatingDescription
+                ? "bg-gray-500 cursor-not-allowed"
+                : "bg-black hover:bg-gray-800"
+            }`}
+          >
+            {generatingDescription
+              ? "Generating... ⏳"
+              : "✨ Generate using AI"}
+          </button>
         )}
       </label>
+
+      {/* Description */}
       {description && (
-        <span className="text-gray-500 text-sm ml-1.5 ">{description}</span>
+        <p className="text-sm text-gray-500">{description}</p>
       )}
-      <Editor
+
+      {/* Markdown Editor */}
+      <MDEditor
         id={id}
-        apiKey={import.meta.env.VITE_TINY_MCE_API}
-        value={value}
-        onEditorChange={handleEditorChange}
-        init={{
-          plugins:
-            "autolink charmap codesample emoticons link lists  searchreplace  visualblocks wordcount checklist casechange  pageembed permanentpen footnotes  advcode  mergetags powerpaste tinymcespellchecker autocorrect a11ychecker typography inlinecss",
-          toolbar:
-            "undo redo | blocks | bold italic underline strikethrough |  mergetags | align  | checklist numlist bullist indent outdent | emoticons charmap | removeformat",
-          branding: false,
-          menubar: false,
-          height: "20rem",
+        value={value || ""}
+        onChange={handleMarkdownChange}
+        height={400}
+        preview="edit"
+        textareaProps={{
+          placeholder:
+            placeholder ||
+            "Write the job description in Markdown...",
         }}
       />
     </div>

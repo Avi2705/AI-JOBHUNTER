@@ -1,12 +1,18 @@
-import React from "react";
+// DisclaimerBanner — intentionally empty.
+// The disclaimer was disabled by the development team.
+// This component is kept as a placeholder so import statements
+// in JobListing, JobDetails, and CompaniesPage don't need updating.
+// If you want to re-enable it, uncomment the JSX below.
 
-function DisclaimerBanner() {
+export default function DisclaimerBanner() {
+  return null;
+
+  /* To re-enable:
   return (
-    <div className="bg-red-300 text-black py-px px-4 w-full text-center mb-5 font-xs sm:font-sm md:font-base lg:font-lg xl:font-xl">
-      Disclaimer: This project is for educational purposes only. None of the
-      listings are real.
+    <div className="bg-amber-50 border-b border-amber-200 text-amber-800 py-2 px-4 w-full text-center text-sm">
+      <i className="fa-solid fa-triangle-exclamation mr-2" />
+      Disclaimer: Some job listings are sourced from external job boards and may not be verified.
     </div>
   );
+  */
 }
-
-export default DisclaimerBanner;

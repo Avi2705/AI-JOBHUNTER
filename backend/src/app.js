@@ -22,11 +22,14 @@ app.use(cookieParser());
 import userRouter from "./routes/user.routes.js";
 import jobRouter from "./routes/jobs.routes.js";
 import companyRouter from "./routes/company.routes.js";
-// routes declearation
+import adminRouter from "./routes/admin.routes.js";
+import syncRouter from "./routes/sync.routes.js";
+// routes declaration
 
 app.use("/api/v1/users", userRouter);
 app.use("/api/v1/", jobRouter);
 app.use("/api/v1/company/", companyRouter);
+app.use("/api/v1/admin/", adminRouter);
 
 app.use((err, req, res, next) => {
   res.status(err.statusCode || 500).json(err);

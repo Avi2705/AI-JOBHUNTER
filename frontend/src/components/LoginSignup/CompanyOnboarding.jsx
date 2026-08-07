@@ -5,8 +5,10 @@ import SubmissionButton from "../Common/Buttons/SubmissionButton";
 import CompanySearch from "../Common/CompanySearch";
 import { userService } from "../../services/userService";
 import { useNavigate } from "react-router-dom";
+import useUpdateUserData from "../../hooks/useUpdateUserData";
 
 function CompanyOnboarding() {
+  const updateUserData = useUpdateUserData();
   const [companyProfile, setCompanyProfile] = useState({
     companyName: "",
     companyDescription: "",
@@ -51,18 +53,82 @@ function CompanyOnboarding() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    updateData({ ...companyProfile, doneOnboarding: true });
+
+    // ── Build a clean payload matching the Zod schema ──────────────────────
+    const payload = {
+      doneOnboarding: true,
+    };
+
+    // companyName
+    if (companyProfile.companyName)
+      payload.companyName = companyProfile.companyName;
+
+    // companyDescription → companyDescription
+    if (companyProfile.companyDescription)
+      payload.companyDescription = companyProfile.companyDescription;
+
+    // contactNumber
+    if (companyProfile.contactNumber)
+      payload.contactNumber = companyProfile.contactNumber;
+
+    // companyLogo
+    if (companyProfile.companyLogo)
+      payload.companyLogo = companyProfile.companyLogo;
+
+    // companySize: convert { from, to } object → "from-to" string
+    const sizeFrom = companyProfile.companySize.from?.toString().trim();
+    const sizeTo   = companyProfile.companySize.to?.toString().trim();
+    if (sizeFrom || sizeTo) {
+      payload.companySize = sizeFrom && sizeTo ? `${sizeFrom}-${sizeTo}` : sizeFrom || sizeTo;
+    }
+
+    // address — flatten to location string
+    const cityParts = [companyProfile.address.city, companyProfile.address.state, companyProfile.address.country]
+      .filter(Boolean).join(", ");
+    if (cityParts) payload.location = cityParts;
+
+    // companySocialProfiles — only include non-empty values that are valid URLs
+    // Note: Zod schema uses "linkedin" (lowercase), not "linkedIn"
+    const social = {};
+    const ensureUrl = (val) => {
+      if (!val) return "";
+      // If it's just a domain like "acme.com", prepend https://
+      if (!val.startsWith("http")) return `https://${val}`;
+      return val;
+    };
+
+    const linkedin  = ensureUrl(companyProfile.companySocialProfiles.linkedIn || "");
+    const twitter   = ensureUrl(companyProfile.companySocialProfiles.twitter   || "");
+    const portfolio = ensureUrl(companyProfile.companySocialProfiles.portfolioWebsite || "");
+
+    if (linkedin)  social.linkedin         = linkedin;
+    if (twitter)   social.twitter          = twitter;
+    if (portfolio) social.portfolioWebsite = portfolio;
+
+    if (Object.keys(social).length > 0) payload.companySocialProfiles = social;
+
+    updateData(payload);
   };
 
+  const [submitting, setSubmitting] = useState(false);
+  const [error,      setError]      = useState("");
+
   const updateData = async (data) => {
+    setSubmitting(true);
+    setError("");
     try {
       const res = await userService.updateUserProfile(data);
-      if (res.status === 200) {
+      if (res.statusCode === 200) {
+        // CRITICAL: refresh Redux so doneOnboarding = true in global state
+        // Without this, JobPosting.tsx still sees doneOnboarding as false
+        await updateUserData();
         navigate("/dashboard/home");
       }
-    } catch (error) {
-      console.log(error);
+    } catch (err) {
+      console.error("Onboarding error:", err);
+      setError(err?.message || "Failed to save profile. Please try again.");
     }
+    setSubmitting(false);
   };
 
   const handleDropdown = (item) => {
@@ -87,21 +153,18 @@ function CompanyOnboarding() {
   };
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-[#EBEFF5] py-10 mt-10">
-      <div className="py-5 flex flex-col justify-center items-center gap-5">
-        <h2 className="font-semibold text-5xl text-gray-950 text-center">
-          Complete your profile
-        </h2>
-        <p className="text-lg text-gray-950 text-center">
-          Find the best fit for your organisation among thousands of talents
-        </p>
-      </div>
+    <div className="min-h-screen bg-base-200 py-12 px-4">
+      <div className="max-w-3xl mx-auto">
+        <div className="text-center mb-8">
+          <h2 className="font-bold text-3xl text-gray-900">Complete your company profile</h2>
+          <p className="text-gray-500 mt-2">Find the best fit for your organisation among thousands of talents</p>
+        </div>
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-3xl bg-white p-6 rounded-2xl  space-y-6"
+        className="bg-white rounded-2xl shadow-sm border border-base-200 p-8 space-y-8"
       >
         <div className="space-y-4">
-          <h2 className="text-2xl font-bold">Company Information</h2>
+          <h2 className="text-base font-semibold text-gray-700 pb-2 border-b border-base-200">Company Information</h2>
           <div>
             <div className={showDropdown ? "" : "hidden"}>
               <CompanySearch
@@ -146,7 +209,7 @@ function CompanyOnboarding() {
         </div>
 
         <div className="space-y-4">
-          <h2 className="text-2xl font-bold">Address</h2>
+          <h2 className="text-base font-semibold text-gray-700 pb-2 border-b border-base-200">Address</h2>
           <div className="flex gap-3 justify-between">
             <InputField
               label="City"
@@ -173,7 +236,7 @@ function CompanyOnboarding() {
         </div>
 
         <div className="space-y-4">
-          <h2 className="text-2xl font-bold">Company Size</h2>
+          <h2 className="text-base font-semibold text-gray-700 pb-2 border-b border-base-200">Company Size</h2>
           <div className="flex gap-16">
             <InputField
               label="Company Size From"
@@ -193,7 +256,7 @@ function CompanyOnboarding() {
         </div>
 
         <div className="space-y-4">
-          <h2 className="text-2xl font-bold">Online Presence</h2>
+          <h2 className="text-base font-semibold text-gray-700 pb-2 border-b border-base-200">Online Presence</h2>
 
           <InputField
             label="LinkedIn"
@@ -212,12 +275,20 @@ function CompanyOnboarding() {
         </div>
 
         <SubmissionButton
-          color="black"
-          label="Submit"
+          variant="primary"
+          label={submitting ? "Saving…" : "Complete Setup"}
           type="submit"
-          className="bg-black text-white p-2 rounded-md"
+          loading={submitting}
+          disabled={submitting}
         />
+        {error && (
+          <div className="alert alert-error py-2 text-sm mt-2">
+            <i className="fa-solid fa-circle-xmark mr-2" />
+            {error}
+          </div>
+        )}
       </form>
+      </div>
     </div>
   );
 }

@@ -18,10 +18,10 @@ function SocialProfileForm({ userData }) {
     if (userData) {
       setFormData({
         ...formData,
-        website: userData?.userProfile?.socialProfiles?.portfolioWebsite,
-        linkedin: userData?.userProfile?.socialProfiles?.linkedin,
-        twitter: userData?.userProfile?.socialProfiles?.twitter,
-        github: userData?.userProfile?.socialProfiles?.github,
+        website: userData?.userProfile?.socialProfiles?.portfolioWebsite || "",
+        linkedin: userData?.userProfile?.socialProfiles?.linkedin || "",
+        twitter: userData?.userProfile?.socialProfiles?.twitter || "",
+        github: userData?.userProfile?.socialProfiles?.github || "",
       });
     }
   }, [userData]);
@@ -37,18 +37,30 @@ function SocialProfileForm({ userData }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    // Only send non-empty social URLs; prepend https:// if missing protocol
+    const ensureUrl = (val) => {
+      if (!val?.trim()) return undefined;
+      return val.startsWith("http") ? val.trim() : `https://${val.trim()}`;
+    };
+
     const data = {
       socialProfiles: {
-        portfolioWebsite: formData.website,
-        linkedin: formData.linkedin,
-        twitter: formData.twitter,
-        github: formData.github,
+        portfolioWebsite: ensureUrl(formData.website),
+        linkedin:         ensureUrl(formData.linkedin),
+        twitter:          ensureUrl(formData.twitter),
+        github:           ensureUrl(formData.github),
       },
     };
+
+    // Remove undefined keys so Zod doesn't see them
+    Object.keys(data.socialProfiles).forEach((k) => {
+      if (data.socialProfiles[k] === undefined) delete data.socialProfiles[k];
+    });
     try {
       setUpdating(true);
       const res = await userService.updateUserProfile(data);
-      if (res.status === 200) {
+      if (res.statusCode === 200) {
         setIsChanged(false);
       }
       setUpdating(false);
@@ -103,18 +115,8 @@ function SocialProfileForm({ userData }) {
         />
         {isChanged && (
           <div className="flex gap-6 my-4 justify-end">
-            <SubmissionButton
-              type="button"
-              onClick={handleCancel}
-              color="white"
-              label="Cancel"
-            />
-            <SubmissionButton
-              type="submit"
-              onClick={handleSubmit}
-              color="black"
-              label={updating ? "Saving..." : "Save"}
-            />
+            <SubmissionButton type="button" onClick={handleCancel} variant="secondary" label="Cancel" />
+            <SubmissionButton type="submit" onClick={handleSubmit} variant="primary" label={updating ? "Saving..." : "Save"} />
           </div>
         )}
       </form>

@@ -1,90 +1,100 @@
 import React, { useEffect, useState } from "react";
-import { userService } from "../../services/userService.js";
-import InputField from "../Common/FormComponents/InputField.jsx";
-import SelectInput from "../Common/FormComponents/SelectInput.jsx";
-import SubmissionButton from "../Common/Buttons/SubmissionButton.jsx";
-import useUpdateUserData from "../../hooks/useUpdateUserData.jsx";
+import { userService } from "../../services/userService";
+import InputField from "../Common/FormComponents/InputField";
+import SelectInput from "../Common/FormComponents/SelectInput";
+import SubmissionButton from "../Common/Buttons/SubmissionButton";
+import useUpdateUserData from "../../hooks/useUpdateUserData";
 function AboutForm({ userData }) {
-  const initialFormData = {
-    name: userData?.userProfile.name,
-    location: userData?.userProfile.location,
-    primaryRole: userData?.userProfile.primaryRole,
-    yearsOfExperience: userData?.userProfile.yearsOfExperience,
-    bio: userData?.userProfile.bio,
-    profilePicture: userData?.userProfile.profilePicture,
-  };
+  const [formData, setFormData] = useState({
+    name:              userData?.userProfile?.name              ?? "",
+    location:          userData?.userProfile?.location          ?? "",
+    primaryRole:       userData?.userProfile?.primaryRole       ?? "",
+    yearsOfExperience: userData?.userProfile?.yearsOfExperience ?? "",
+    bio:               userData?.userProfile?.bio               ?? "",
+    profilePicture:    userData?.userProfile?.profilePicture    ?? "",
+  });
 
-  const [formData, setFormData] = useState(initialFormData);
-  const [isChanged, setIsChanged] = useState(false);
+  // Track saved state separately — don't compare to initialFormData
+  const [saved,          setSaved]          = useState(false);
   const [uploadProgress, setUploadProgress] = useState(false);
-  const [updating, setUpdating] = useState(null);
+  const [updating,       setUpdating]       = useState(false);
 
   const updateUserData = useUpdateUserData();
+
+  // Sync if parent userData changes (e.g. after refresh)
   useEffect(() => {
     if (userData) {
       setFormData({
-        ...formData,
-        name: userData.userProfile.name,
-        location: userData.userProfile.location,
-        primaryRole: userData.userProfile.primaryRole,
-        yearsOfExperience: userData.userProfile.yearsOfExperience,
-        bio: userData.userProfile.bio,
-        profilePicture: userData.userProfile.profilePicture,
+        name:              userData.userProfile?.name              ?? "",
+        location:          userData.userProfile?.location          ?? "",
+        primaryRole:       userData.userProfile?.primaryRole       ?? "",
+        yearsOfExperience: userData.userProfile?.yearsOfExperience ?? "",
+        bio:               userData.userProfile?.bio               ?? "",
+        profilePicture:    userData.userProfile?.profilePicture    ?? "",
       });
     }
   }, [userData]);
 
-  useEffect(() => {
-    setIsChanged(JSON.stringify(formData) !== JSON.stringify(initialFormData));
-  }, [formData]);
-
   const handleInputChange = (e) => {
+    setSaved(false);
     const { name, value } = e.target;
-    setFormData({ ...formData, [name]: value });
+    setFormData((p) => ({ ...p, [name]: value }));
   };
 
   const handleFileChange = async (e) => {
     const file = e.target.files[0];
+    if (!file) return;
+
+    // Only upload the file — do NOT put base64 in formData
+    // The base64 preview is just local state for the avatar display
     const reader = new FileReader();
-
     reader.onload = () => {
-      setFormData({ ...formData, profilePicture: reader.result });
+      // Update preview only — not sent to API
+      setFormData((prev) => ({ ...prev, profilePicture: reader.result }));
     };
+    reader.readAsDataURL(file);
 
-    if (file) {
-      reader.readAsDataURL(file);
-      try {
-        setUploadProgress(true);
-        const res = await userService.updateProfilePicture(file);
-        if (res.status === 200) {
-          updateUserData();
-        }
-        setUploadProgress(false);
-      } catch (error) {
-        console.error(`Error updating profile picture: ${error}`);
+    try {
+      setUploadProgress(true);
+      const res = await userService.updateProfilePicture(file);
+      if (res.statusCode === 200) {
+        updateUserData();
       }
-    } else {
-      setFormData({ ...formData, profilePicture: null });
+    } catch (error) {
+      console.error(`Error updating profile picture:`, error);
+    } finally {
+      setUploadProgress(false);
     }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setUpdating(true);
     try {
-      setUpdating(true);
-      const res = await userService.updateUserProfile(formData);
-      if (res.status === 200) {
-        setIsChanged(false);
+      // Never send profilePicture in the profile update — it's handled
+      // separately via updateProfilePicture (multipart/form-data)
+      const { profilePicture: _pic, ...payload } = formData;
+      const res = await userService.updateUserProfile(payload);
+      if (res.statusCode === 200) {
+        setSaved(true);
+        await updateUserData(); // refresh Redux with latest data
       }
-      setUpdating(false);
     } catch (error) {
-      console.log(error);
-      setUpdating(false);
+      console.error(error);
     }
+    setUpdating(false);
   };
 
   const handleCancel = () => {
-    setFormData(initialFormData);
+    setFormData({
+      name:              userData?.userProfile?.name              ?? "",
+      location:          userData?.userProfile?.location          ?? "",
+      primaryRole:       userData?.userProfile?.primaryRole       ?? "",
+      yearsOfExperience: userData?.userProfile?.yearsOfExperience ?? "",
+      bio:               userData?.userProfile?.bio               ?? "",
+      profilePicture:    userData?.userProfile?.profilePicture    ?? "",
+    });
+    setSaved(false);
   };
 
   const locationOptions = [
@@ -216,22 +226,16 @@ function AboutForm({ userData }) {
             className="w-full p-2 rounded-lg border border-gray-400 my-2"
           ></textarea>
         </div>
-        {isChanged && (
-          <div className="flex gap-6 my-4 justify-end">
-            <SubmissionButton
-              type="button"
-              onClick={handleCancel}
-              color="white"
-              label="Cancel"
-            />
-            <SubmissionButton
-              type="submit"
-              onClick={handleSubmit}
-              color="black"
-              label={updating ? "Saving..." : "Save"}
-            />
-          </div>
-        )}
+        {/* Always show save buttons */}
+        <div className="flex items-center gap-4 my-4 justify-end">
+          {saved && (
+            <span className="text-sm text-green-600 flex items-center gap-1.5">
+              <i className="fa-solid fa-circle-check" /> Saved!
+            </span>
+          )}
+          <SubmissionButton type="button" onClick={handleCancel} variant="secondary" label="Reset" />
+          <SubmissionButton type="submit" variant="primary" label={updating ? "Saving..." : "Save Changes"} loading={updating} disabled={updating} />
+        </div>
       </form>
     </div>
   );

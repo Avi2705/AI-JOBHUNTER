@@ -1,248 +1,248 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import logo from "../assets/media/JobHunter.png";
 import { userService } from "../../services/userService";
 import useUpdateUserData from "../../hooks/useUpdateUserData";
 
-function Signup() {
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    password: "",
-    confirmPassword: "",
-  });
+const PW_PATTERN = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&]).{6,}$/;
+
+export default function Signup() {
+  const navigate   = useNavigate();
   const updateUser = useUpdateUserData();
 
-  const [userType, setUserType] = useState("jobSeeker");
+  const [role,    setRole]    = useState("jobSeeker");
+  const [form,    setForm]    = useState({ name: "", email: "", password: "", confirm: "" });
   const [loading, setLoading] = useState(false);
-  const [errorMessage, setErrorMessage] = useState("");
-  const resetErrorMessage = () => {
-    setTimeout(() => {
-      setErrorMessage("");
-    }, 5000);
-  };
+  const [error,   setError]   = useState("");
+  const [showPw,  setShowPw]  = useState(false);
 
-  const handleFormSubmission = (event) => {
-    event.preventDefault();
+  const handleChange = (e) =>
+    setForm((p) => ({ ...p, [e.target.name]: e.target.value }));
 
-    const passwordPattern =
-      /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&]).{6,}$/;
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
 
-    if (!passwordPattern.test(formData.password)) {
-      setErrorMessage(
-        "Password must include at least one uppercase letter, one lowercase letter, one digit, one special character, and be at least 6 characters long."
-      );
-
-      resetErrorMessage();
-    } else if (formData.password !== formData.confirmPassword) {
-      setErrorMessage(
-        "The passwords you entered don't match. Please check and try again."
-      );
-      resetErrorMessage();
-    } else {
-      postUserData(formData);
+    if (!PW_PATTERN.test(form.password)) {
+      setError("Password must have uppercase, lowercase, number and special character (@$!%*?&).");
+      return;
     }
-  };
+    if (form.password !== form.confirm) {
+      setError("Passwords do not match.");
+      return;
+    }
 
-  const navigate = useNavigate();
-
-  const postUserData = async (data) => {
     setLoading(true);
-    const { name, email, password } = data;
-    const userData = {
-      email,
-      password,
-      role: userType === "employer" ? "employer" : "jobSeeker",
-      userProfile: userType === "employer" ? { companyName: name } : { name },
-    };
-
     try {
-      const res = await userService.signup(userData);
-      if (res.data.statusCode === 201) {
-        const res = await userService.login({ email, password });
-        if (res.status === 200) {
-          const userData = await userService.getCurrentUser();
-          if (userData) {
-            console.log(userData);
-            if (userData.role === "jobSeeker") {
-              navigate("/user-onboarding");
-            } else {
-              navigate("/company-onboarding");
-            }
+      const signupRes = await userService.signup({
+        email:    form.email,
+        password: form.password,
+        role,
+        userProfile: role === "employer" ? { companyName: form.name } : { name: form.name },
+      });
+      if (signupRes.statusCode !== 201) throw new Error(signupRes.message);
 
-            updateUser();
-          }
-        }
-        setLoading(false);
-      }
-    } catch (error) {
-      setErrorMessage(error.response.data.message);
-      resetErrorMessage();
-    } finally {
-      setLoading(false);
+      await userService.login({ email: form.email, password: form.password });
+      await updateUser();
+
+      navigate(role === "jobSeeker" ? "/user-onboarding" : "/company-onboarding");
+    } catch (err) {
+      setError(err.message || "Sign up failed. Please try again.");
     }
+    setLoading(false);
   };
 
-  const handleInputChange = (e) => {
-    const { name, value } = e.target;
-    setFormData((prevData) => ({
-      ...prevData,
-      [name]: value,
-    }));
-  };
+  const isEmployer = role === "employer";
 
   return (
-    <div>
-      <div className="hidden font-semibold text-xl cursor-pointer md:flex items-center text-gray-800 px-16 mt-3">
-        <Link to="/" className="flex items-center font-Poppins">
-          <img
-            src={logo}
-            className="w-10 rounded-lg mr-3"
-            alt="JobHunter Logo"
-          />
-          / jobhunter
-        </Link>
-      </div>
-      <div className="flex flex-col sm:flex-row">
-        <div className="sm:w-3/6 sm:h-screen flex items-center justify-center sm:pt-5 sm:pl-5 md:w-3/5 lg:pl-16 lg:pt-5">
-          <div className="h-full w-full sm:text-right sm:pr-12 bg-black sm:pt-24 sm:pl-14 text-green-500 sm:rounded-t-lg lg:pt-44">
-            <h2 className="py-4 text-xl text-center sm:text-5xl sm:text-right font-bold sm:mb-5 sm:pl-4 xl:text-6xl ">
-              {userType === "jobSeeker"
-                ? "Find the job made for you."
-                : userType === "employer" &&
-                  (Math.random() > 0.5
-                    ? "Discover the perfect fit for your team."
-                    : "Unearth the gem your organization needs.")}
-            </h2>
+    <div className="min-h-screen bg-base-200 flex">
+      {/* Left panel */}
+      <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-blue-700 via-blue-600 to-blue-500 flex-col items-center justify-center p-12 relative overflow-hidden">
+        <div className="absolute -top-24 -right-24 w-72 h-72 bg-white/10 rounded-full" />
+        <div className="absolute -bottom-16 -left-16 w-56 h-56 bg-white/10 rounded-full" />
 
-            <p className="hidden sm:block font-light sm:pl-3 sm:text-lg text-white xl:text-xl xl:pl-16">
-              {userType === "jobSeeker"
-                ? "Browse over 130K jobs at top companies and fast-growing startups."
-                : "Browse through a vast pool of talented job seekers."}
-            </p>
+        <div className="relative text-white max-w-sm text-center">
+          <div className="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center mx-auto mb-6">
+            <i className={`fa-solid ${isEmployer ? "fa-building" : "fa-user-tie"} text-3xl text-white`} />
+          </div>
+          <h2 className="text-4xl font-bold leading-tight mb-4">
+            {isEmployer ? "Start Hiring Top Talent" : "Launch Your Career"}
+          </h2>
+          <p className="text-blue-100 text-lg">
+            {isEmployer
+              ? "Post jobs and connect with millions of candidates across India."
+              : "Create your profile and apply to 500+ jobs with one click."}
+          </p>
+
+          <div className="mt-8 space-y-3 text-left">
+            {(isEmployer
+              ? ["Post unlimited jobs", "AI-powered candidate ranking", "Free applicant tracking", "Company branding page"]
+              : ["AI job match score", "One-click applications", "Resume builder", "Salary insights upfront"]
+            ).map((item) => (
+              <div key={item} className="flex items-center gap-3 text-sm">
+                <div className="w-5 h-5 bg-green-400 rounded-full flex items-center justify-center shrink-0">
+                  <i className="fa-solid fa-check text-white text-xs" />
+                </div>
+                {item}
+              </div>
+            ))}
           </div>
         </div>
+      </div>
 
-        <div className="w-full sm:w-3/6 pt-1.5 md:w-2/5">
-          <div className="flex flex-col md:flex-row justify-center items-center gap-5 ">
-            <div
-              onClick={() => setUserType("jobSeeker")}
-              className={`rounded-md px-5 py-1 cursor-pointer font-semibold text-gray-600 ${
-                userType === "jobSeeker" ? "bg-black text-white" : "bg-gray-200"
-              }`}
-            >
-              I am a Job Seeker
+      {/* Right panel */}
+      <div className="flex-1 flex items-center justify-center p-6">
+        <div className="w-full max-w-md">
+          {/* Logo */}
+          <Link to="/" className="flex items-center gap-2 mb-8">
+            <div className="w-9 h-9 bg-primary rounded-xl flex items-center justify-center">
+              <i className="fa-solid fa-briefcase text-white text-sm" />
             </div>
-            <div
-              onClick={() => setUserType("employer")}
-              className={`rounded-md px-5 py-1 cursor-pointer font-semibold text-gray-600 ${
-                userType === "employer" ? "bg-black text-white" : "bg-gray-200"
-              }`}
-            >
-              I am an Employer
-            </div>
-          </div>
+            <span className="font-bold text-xl text-gray-800">JobHunter</span>
+          </Link>
 
-          <div className="p-3 sm:p-10 ">
-            <h2 className=" text-3xl font-bold ">Create Account</h2>
-            <p className="mt-3">
-              {userType === "jobSeeker"
-                ? "Find your next opportunity!"
-                : "Find the best talents!"}
-            </p>
+          <div className="bg-white rounded-2xl shadow-sm border border-base-200 p-8">
+            <h1 className="text-2xl font-bold text-gray-900 mb-1">Create your account</h1>
+            <p className="text-gray-500 text-sm mb-6">Join thousands finding their dream job</p>
 
-            <form className="mt-3" onSubmit={handleFormSubmission}>
-              <div className="flex flex-col">
-                <label className=" font-semibold">
-                  {userType === "employer" ? "Company Name:" : "Full Name:"}
-                </label>
-                <input
-                  type="text"
-                  name="name"
-                  required
-                  value={formData.name}
-                  onChange={handleInputChange}
-                  className="rounded h-10 text-base pl-5 mb-3 border-x border-y border-gray-400"
-                  placeholder={`Enter ${
-                    userType === "employer" ? "company name" : "name"
-                  }`}
-                />
-
-                <label className=" font-semibold">Email Address:</label>
-                <input
-                  type="text"
-                  name="email"
-                  required
-                  value={formData.email}
-                  onChange={handleInputChange}
-                  className="rounded h-10 text-base pl-5 mb-3 border-x border-y border-gray-400"
-                  placeholder="user@mail.com"
-                />
-
-                <label className=" font-semibold ">Password:</label>
-                <input
-                  type="password"
-                  name="password"
-                  required
-                  value={formData.password}
-                  onChange={handleInputChange}
-                  className="rounded h-10 pl-5 text-base mb-3 border-x border-y border-gray-400"
-                  placeholder="min 8 characters"
-                />
-
-                <label className=" font-semibold">Confirm Password:</label>
-                <input
-                  type="password"
-                  name="confirmPassword"
-                  required
-                  value={formData.confirmPassword}
-                  onChange={handleInputChange}
-                  className="rounded h-10 pl-5 text-base mb-3 border-x border-y border-gray-400"
-                  placeholder="confirm password"
-                />
-                <span className="text-red-600 text-sm ml-2">
-                  {errorMessage}
-                </span>
+            {/* Role toggle */}
+            <div className="flex rounded-xl border border-gray-200 p-1 mb-6 bg-gray-50">
+              {[
+                { value: "jobSeeker", label: "Job Seeker", icon: "fa-user" },
+                { value: "employer",  label: "Employer",   icon: "fa-building" },
+              ].map((r) => (
                 <button
-                  type="submit"
-                  className="bg-black rounded-md text-white font-normal text-sm h-11 mt-3"
+                  key={r.value}
+                  type="button"
+                  onClick={() => setRole(r.value)}
+                  className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-semibold transition-all ${
+                    role === r.value
+                      ? "bg-blue-600 text-white shadow-sm"
+                      : "text-gray-600 hover:text-gray-900 hover:bg-white"
+                  }`}
                 >
-                  {loading ? "Creating Account..." : "Create Account"}
+                  <i className={`fa-solid ${r.icon} text-xs`} />
+                  {r.label}
                 </button>
+              ))}
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+              {/* Name */}
+              <div className="form-control">
+                <label className="label pb-1">
+                  <span className="label-text font-medium text-gray-700">
+                    {isEmployer ? "Company Name" : "Full Name"}
+                  </span>
+                </label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
+                    <i className={`fa-solid ${isEmployer ? "fa-building" : "fa-user"} text-sm`} />
+                  </span>
+                  <input
+                    type="text"
+                    name="name"
+                    required
+                    value={form.name}
+                    onChange={handleChange}
+                    placeholder={isEmployer ? "Acme Corp" : "John Doe"}
+                    className="input input-bordered w-full pl-9 focus:input-primary"
+                  />
+                </div>
               </div>
+
+              {/* Email */}
+              <div className="form-control">
+                <label className="label pb-1">
+                  <span className="label-text font-medium text-gray-700">Email address</span>
+                </label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
+                    <i className="fa-solid fa-envelope text-sm" />
+                  </span>
+                  <input
+                    type="email"
+                    name="email"
+                    required
+                    value={form.email}
+                    onChange={handleChange}
+                    placeholder="you@example.com"
+                    className="input input-bordered w-full pl-9 focus:input-primary"
+                  />
+                </div>
+              </div>
+
+              {/* Password */}
+              <div className="form-control">
+                <label className="label pb-1">
+                  <span className="label-text font-medium text-gray-700">Password</span>
+                </label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
+                    <i className="fa-solid fa-lock text-sm" />
+                  </span>
+                  <input
+                    type={showPw ? "text" : "password"}
+                    name="password"
+                    required
+                    value={form.password}
+                    onChange={handleChange}
+                    placeholder="Min 6 chars with A-Z, 0-9, @$!%*?&"
+                    className="input input-bordered w-full pl-9 pr-10 focus:input-primary"
+                  />
+                  <button type="button" onClick={() => setShowPw((p) => !p)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                    <i className={`fa-solid ${showPw ? "fa-eye-slash" : "fa-eye"} text-sm`} />
+                  </button>
+                </div>
+              </div>
+
+              {/* Confirm password */}
+              <div className="form-control">
+                <label className="label pb-1">
+                  <span className="label-text font-medium text-gray-700">Confirm Password</span>
+                </label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
+                    <i className="fa-solid fa-lock text-sm" />
+                  </span>
+                  <input
+                    type={showPw ? "text" : "password"}
+                    name="confirm"
+                    required
+                    value={form.confirm}
+                    onChange={handleChange}
+                    placeholder="Re-enter your password"
+                    className="input input-bordered w-full pl-9 focus:input-primary"
+                  />
+                </div>
+              </div>
+
+              {/* Error */}
+              {error && (
+                <div className="alert alert-error py-2 text-sm">
+                  <i className="fa-solid fa-circle-xmark" />
+                  {error}
+                </div>
+              )}
+
+              <button type="submit" disabled={loading}
+                className="btn btn-primary w-full text-black mt-2">
+                {loading
+                  ? <><span className="loading loading-spinner loading-sm" /> Creating account…</>
+                  : "Create Account"
+                }
+              </button>
             </form>
 
-            {/* Hidden signup with google */}
-            <div className="hidden">
-              <div className="flex items-center justify-center gap-5 my-4">
-                <div className="bg-gray-400 h-px w-1/4"></div>
-                <p className=" text-gray-400 text-sm">or Login with Email</p>
-                <div className="bg-gray-400 h-px w-1/4"></div>
-              </div>
-              <button className="px-10 items-center justify-center gap-2 flex h-11 rounded-md text-black text-sm w-full border-x border-y border-gray-400">
-                <img
-                  className="w-10 p-1"
-                  src="https://www.freepnglogos.com/uploads/google-logo-png/google-logo-png-suite-everything-you-need-know-about-google-newest-0.png"
-                  alt="Google Sign-In"
-                />
-                <span className="text-black font-normal">
-                  Sign in with Google
-                </span>
-              </button>
-            </div>
-            <div className="mt-3">
-              <p className=" cursor-pointer text-center">
-                Already have an account?
-                <Link to="/login" className="underline pl-1">
-                  Login here
-                </Link>
-              </p>
-            </div>
+            <p className="text-center text-sm text-gray-600 mt-6">
+              Already have an account?{" "}
+              <Link to="/login" className="text-primary font-semibold hover:underline">
+                Sign in
+              </Link>
+            </p>
           </div>
         </div>
       </div>
     </div>
   );
 }
-
-export default Signup;

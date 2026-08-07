@@ -1,8 +1,10 @@
 import { Job } from "../models/job.model.js";
+import { ExternalJob } from "../models/externalJob.model.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { generateJobDescription } from "../utils/openAi.service.js";
+import { generateMatchScore } from "../utils/matchScore.js";
 import { User } from "../models/user.model.js";
 import { JSDOM } from "jsdom";
 import createDOMPurify from "dompurify";
@@ -19,155 +21,186 @@ const authPing = (req, res) => {
 };
 
 const getJobs = asyncHandler(async (req, res) => {
-  let query = {};
-
-  // Pagination functionality
-  const page = parseInt(req.query.page, 10) || 1;
+  // ── pagination ────────────────────────────────────────────────
+  const page  = parseInt(req.query.page,  10) || 1;
   const limit = parseInt(req.query.limit, 10) || 10;
-  const startIndex = (page - 1) * limit;
-  const endIndex = page * limit;
-  const total = await Job.countDocuments(query);
+  const skip  = (page - 1) * limit;
 
-  // Search functionality
+  // ── build shared filter for both collections ──────────────────
+  const buildQuery = (isExternal = false) => {
+    const q = isExternal ? { active: true } : {};
 
-  // if (req.query.search) {
-  //   query.title = { $regex: req.query.search, $options: "i" };
-  // }
-
-  if (req.query.search) {
-    query.description = { $regex: req.query.search, $options: "i" };
-  }
-
-  // Date posted filter
-  if (req.query.datePosted) {
-    const today = new Date();
-    if (req.query.datePosted === "today") {
-      query.datePosted = { $gte: new Date(today.setHours(0, 0, 0, 0)) };
-    } else if (req.query.datePosted === "yesterday") {
-      query.datePosted = {
-        $gte: new Date(today.setDate(today.getDate() - 1)),
-        $lt: new Date(today.setHours(0, 0, 0, 0)),
-      };
-    } else if (req.query.datePosted === "this_week") {
-      query.datePosted = {
-        $gte: new Date(today.setDate(today.getDate() - 7)),
-      };
-    } else if (req.query.datePosted === "this_month") {
-      query.datePosted = {
-        $gte: new Date(today.setMonth(today.getMonth() - 1)),
-      };
+    if (req.query.search) {
+      q.$or = [
+        { title:       { $regex: req.query.search, $options: "i" } },
+        { description: { $regex: req.query.search, $options: "i" } },
+        { skills:      { $regex: req.query.search, $options: "i" } },
+      ];
     }
-  }
+    if (req.query.type)     q.type     = req.query.type;
+    if (req.query.workMode) q.workMode = req.query.workMode;
+    if (req.query.location) {
+      q.location = { $regex: req.query.location, $options: "i" };
+    }
+    if (req.query.experience) {
+      q.experience = { $lte: Number(req.query.experience) };
+    }
+    if (req.query.salaryFrom && req.query.salaryTo) {
+      const from = Number(req.query.salaryFrom);
+      const to   = Number(req.query.salaryTo);
+      // only apply filter if it's a real range (not default 0 → max)
+      if (from > 0 || to < 10000000000) {
+        q.$or = [
+          { "salaryRange.from": { $gte: from, $lte: to } },
+          { "salaryRange.to":   { $gte: from, $lte: to } },
+          { "salaryRange.from": { $lte: from }, "salaryRange.to": { $gte: to } },
+        ];
+      }
+    }
+    if (req.query.datePosted) {
+      const today = new Date();
+      if (req.query.datePosted === "today") {
+        q.datePosted = { $gte: new Date(today.setHours(0, 0, 0, 0)) };
+      } else if (req.query.datePosted === "this_week") {
+        q.datePosted = { $gte: new Date(today.setDate(today.getDate() - 7)) };
+      } else if (req.query.datePosted === "this_month") {
+        q.datePosted = { $gte: new Date(today.setMonth(today.getMonth() - 1)) };
+      }
+    }
+    return q;
+  };
 
-  // Job type filter
-  if (req.query.type) {
-    query.type = req.query.type;
-  }
+  // ── fetch both collections in parallel ───────────────────────
+  const internalQuery = buildQuery(false);
+  const externalQuery = buildQuery(true);
 
-  // Experience filter
-  if (req.query.experience) {
-    query.experience = { $lte: req.query.experience };
-  }
+  const [internalJobs, externalJobs, internalTotal, externalTotal] =
+    await Promise.all([
+      Job.find(internalQuery)
+        .populate({
+          path: "employer",
+          select: "userProfile.companyLogo userProfile.companyName",
+        })
+        .sort({ datePosted: -1 })
+        .select("-applicants -shortlistedCandidates"),
+      ExternalJob.find(externalQuery)
+        .sort({ datePosted: -1 })
+        .limit(200), // cap external to avoid huge payloads
+      Job.countDocuments(internalQuery),
+      ExternalJob.countDocuments(externalQuery),
+    ]);
 
-  //Salary filters
-
-  if (req.query.salaryFrom && req.query.salaryTo) {
-    query.$or = [
-      {
-        "salaryRange.from": {
-          $gte: req.query.salaryFrom,
-          $lte: req.query.salaryTo,
-        },
+  // ── normalize external jobs to match internal shape ──────────
+  const normalizedExternal = externalJobs.map((job) => ({
+    _id:               job._id,
+    title:             job.title,
+    description:       job.description,
+    responsibilities:  job.responsibilities || [],
+    requirements:      job.requirements     || [],
+    skills:            job.skills           || [],
+    experience:        job.experience       || 0,
+    salaryRange:       job.salaryRange,
+    type:              job.type,
+    workMode:          job.workMode,
+    location:          job.location,
+    datePosted:        job.datePosted,
+    active:            job.active,
+    benefits:          job.benefits         || [],
+    // external-specific fields
+    isExternal:        true,
+    source:            job.source,
+    sourceUrl:         job.sourceUrl,
+    employer: {
+      userProfile: {
+        companyName: job.company,
+        companyLogo: job.companyLogo || "",
       },
-      {
-        "salaryRange.to": {
-          $gte: req.query.salaryFrom,
-          $lte: req.query.salaryTo,
-        },
-      },
-      {
-        "salaryRange.from": { $lte: req.query.salaryFrom },
-        "salaryRange.to": { $gte: req.query.salaryTo },
-      },
-    ];
-  }
+    },
+  }));
 
-  // Work mode filter
-  if (req.query.workMode) {
-    query.workMode = req.query.workMode;
-  }
+  // ── merge, sort by date, paginate ────────────────────────────
+  const merged = [...internalJobs.map((j) => j.toObject()), ...normalizedExternal]
+    .sort((a, b) => new Date(b.datePosted) - new Date(a.datePosted));
 
-  if (req.query.location) {
-    query.location = { $regex: req.query.location, $options: "i" };
-  }
+  const totalCombined = internalTotal + externalTotal;
+  const paginatedJobs = merged.slice(skip, skip + limit);
 
-  const jobs = await Job.find(query)
-    .populate({
-      path: "employer",
-      select: "userProfile.companyLogo  userProfile.companyName",
-    })
-    .sort({ datePosted: -1 })
-    .skip(startIndex)
-    .limit(limit)
-    .select("-applicants -shortlistedCandidates");
-
-  // Pagination result
   const pagination = {};
-  if (endIndex < total) {
-    pagination.next = {
-      page: page + 1,
-      limit,
-    };
-  }
-  if (startIndex > 0) {
-    pagination.prev = {
-      page: page - 1,
-      limit,
-    };
-  }
-
-  if (!jobs.length) {
-    return res
-      .status(200)
-      .json(new ApiResponse(200, { jobs, pagination }, "No Job found "));
-  }
+  if (skip + limit < totalCombined) pagination.next = { page: page + 1, limit };
+  if (skip > 0)                     pagination.prev = { page: page - 1, limit };
 
   return res
     .status(200)
     .json(
-      new ApiResponse(200, { jobs, pagination }, "Jobs fetched successfully")
+      new ApiResponse(
+        200,
+        { jobs: paginatedJobs, pagination, total: totalCombined },
+        "Jobs fetched successfully"
+      )
     );
 });
 
 const getJobById = asyncHandler(async (req, res, next) => {
-  let job = await Job.findById(req.params.id)
+  const { id } = req.params;
+
+  // Try internal job first
+  let job = await Job.findById(id)
     .populate({
       path: "employer",
-      select: "userProfile.companyLogo  userProfile.companyName",
+      select: "userProfile.companyLogo userProfile.companyName",
     })
     .select("-applicants -shortlistedCandidates");
 
-  let jobCopy = await Job.findById(req.params.id);
-  let numApplicants = jobCopy.applicants.length;
-
-  // Convert the Mongoose document to a plain JavaScript object
-  job = job.toObject();
-
-  // Add the numberOfApplicants property
-  job.numberOfApplicants = numApplicants;
-
-  // Sanitize the job description
-  job.description = DOMPurify.sanitize(job.description);
-
-  if (!job) {
-    return next(new ApiError(404, "Job not found in the database"));
+  if (job) {
+    let jobCopy = await Job.findById(id);
+    job = job.toObject();
+    job.numberOfApplicants = jobCopy.applicants.length;
+    job.description = DOMPurify.sanitize(job.description);
+    return res
+      .status(200)
+      .json(new ApiResponse(200, job, "Job fetched successfully"));
   }
-  return res
-    .status(200)
-    .json(new ApiResponse(200, job, "Job fetched successfully"));
+
+  // Try external job
+  const externalJob = await ExternalJob.findById(id);
+  if (externalJob) {
+    const normalized = {
+      _id:              externalJob._id,
+      title:            externalJob.title,
+      description:      externalJob.description,
+      responsibilities: externalJob.responsibilities || [],
+      requirements:     externalJob.requirements     || [],
+      skills:           externalJob.skills           || [],
+      experience:       externalJob.experience       || 0,
+      salaryRange:      externalJob.salaryRange,
+      type:             externalJob.type,
+      workMode:         externalJob.workMode,
+      location:         externalJob.location,
+      datePosted:       externalJob.datePosted,
+      active:           externalJob.active,
+      benefits:         externalJob.benefits         || [],
+      numberOfApplicants: 0,
+      isExternal:       true,
+      source:           externalJob.source,
+      sourceUrl:        externalJob.sourceUrl,
+      employer: {
+        userProfile: {
+          companyName: externalJob.company,
+          companyLogo: externalJob.companyLogo || "",
+        },
+      },
+    };
+    return res
+      .status(200)
+      .json(new ApiResponse(200, normalized, "Job fetched successfully"));
+  }
+
+  return next(new ApiError(404, "Job not found"));
 });
 
 const postJob = asyncHandler(async (req, res, next) => {
+  console.log(JSON.stringify(req.body, null, 2));
+
   const { role, _id } = req.user;
   if (role !== "employer") {
     throw new ApiError(403, "Only employers are authorized to post a job");
@@ -208,7 +241,8 @@ const sendJobDescription = asyncHandler(async (req, res) => {
   }
 
   const user = await User.findById(_id);
-  if (user.userProfile?.aiUseLimit < 1) {
+  const aiUseLimit = user.userProfile?.aiUseLimit ?? 1;
+  if (aiUseLimit < 1) {
     throw new ApiError(
       429,
       "Quota exceeded. The user has reached the limit for free job description generations. An upgrade to the plan is required to continue using this feature."
@@ -217,10 +251,13 @@ const sendJobDescription = asyncHandler(async (req, res) => {
 
   const response = await generateJobDescription(jobDetails);
 
-  if (response) {
-    user.userProfile.aiUseLimit -= 1;
-    await user.save();
+  if (!response) {
+    throw new ApiError(500, "Failed to generate job description. Please try again.");
   }
+
+  user.userProfile.aiUseLimit -= 1;
+  user.markModified("userProfile");
+  await user.save();
 
   return res
     .status(200)
@@ -259,7 +296,7 @@ const saveJob = asyncHandler(async (req, res) => {
   const { role, _id } = req.user;
   const jobId = req.params.id;
   if (role !== "jobSeeker") {
-    throw new ApiError(403, "Only employers are authorized to save a job");
+    throw new ApiError(403, "Only job seekers are authorized to save a job");
   }
 
   const user = await User.findById(_id);
@@ -374,6 +411,48 @@ const removeSavedJob = asyncHandler(async (req, res) => {
     );
 });
 
+// ── AI Match Score ──────────────────────────────────────────────────────────
+const getMatchScore = asyncHandler(async (req, res) => {
+  const { role, _id } = req.user;
+  const { jobId, isExternal } = req.body;
+
+  if (role !== "jobSeeker") {
+    throw new ApiError(403, "Only job seekers can get a match score");
+  }
+  if (!jobId) {
+    throw new ApiError(400, "jobId is required");
+  }
+
+  // Fetch user profile
+  const user = await User.findById(_id).select("userProfile");
+  if (!user) throw new ApiError(404, "User not found");
+
+  // Fetch job — try internal first, then external
+  let job = null;
+  if (isExternal) {
+    job = await ExternalJob.findById(jobId);
+    if (job) {
+      job = job.toObject();
+      job.employer = { userProfile: { companyName: job.company } };
+    }
+  } else {
+    job = await Job.findById(jobId)
+      .populate({ path: "employer", select: "userProfile.companyName" })
+      .lean();
+  }
+
+  if (!job) throw new ApiError(404, "Job not found");
+
+  const result = await generateMatchScore(user.userProfile, job);
+  if (!result) {
+    throw new ApiError(500, "Failed to generate match score. Please try again.");
+  }
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, result, "Match score generated successfully"));
+});
+
 export {
   ping,
   authPing,
@@ -387,4 +466,6 @@ export {
   getCompanies,
   getSavedJobs,
   removeSavedJob,
+  getMatchScore,
 };
+

@@ -1,173 +1,218 @@
-import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import logo from "../assets/media/JobHunter.png";
+import React, { useEffect, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { userService } from "../../services/userService";
 import useUpdateUserData from "../../hooks/useUpdateUserData";
+import { api_url } from "../../../config";
 
-function Login() {
-  const navigate = useNavigate();
+const OAUTH_PROVIDERS = [
+  {
+    key: "google",
+    label: "Continue with Google",
+    icon: "fa-brands fa-google",
+    iconColor: "text-red-500",
+    border: "border-red-200 hover:border-red-400 hover:bg-red-50",
+  },
+  {
+    key: "github",
+    label: "Continue with GitHub",
+    icon: "fa-brands fa-github",
+    iconColor: "text-gray-800",
+    border: "border-gray-300 hover:border-gray-500 hover:bg-gray-50",
+  },
+  {
+    key: "linkedin",
+    label: "Continue with LinkedIn",
+    icon: "fa-brands fa-linkedin",
+    iconColor: "text-blue-600",
+    border: "border-blue-200 hover:border-blue-500 hover:bg-blue-50",
+  },
+];
+
+export default function Login() {
+  const navigate   = useNavigate();
   const updateUser = useUpdateUserData();
+  const [searchParams] = useSearchParams();
 
-  const [loading, setLoading] = useState(false);
+  const [form,       setForm]       = useState({ email: "", password: "" });
+  const [loading,    setLoading]    = useState(false);
+  const [error,      setError]      = useState("");
+  const [showPw,     setShowPw]     = useState(false);
+  const [providers,  setProviders]  = useState({ google: false, github: false, linkedin: false });
 
-  const [formData, setFormData] = useState({
-    email: "",
-    password: "",
-  });
-  const [errorMessage, setErrorMessage] = useState("");
-  const resetErrorMessage = () => {
-    setTimeout(() => {
-      setErrorMessage("");
-    }, 5000);
-  };
+  // Handle OAuth redirect result (?oauth=success or ?error=...)
+  useEffect(() => {
+    const oauthStatus = searchParams.get("oauth");
+    const oauthError  = searchParams.get("error");
+    if (oauthStatus === "success") {
+      updateUser().then(() => navigate("/"));
+    } else if (oauthError) {
+      setError(
+        oauthError === "provider_disabled"
+          ? "This login method is currently disabled. Please use email/password."
+          : "Social login failed. Please try again."
+      );
+    }
+  }, []);
 
-  const handleInputChange = (e) => {
-    const { name, value } = e.target;
-    setFormData((prevData) => ({
-      ...prevData,
-      [name]: value,
-    }));
-  };
+  // Fetch enabled OAuth providers from backend — only if OAuth is enabled
+  // VITE_OAUTH_ENABLED=true in frontend/.env activates social login buttons
+  useEffect(() => {
+    if (import.meta.env.VITE_OAUTH_ENABLED !== "true") return;
+    const backendBase = (api_url ?? "http://localhost:8500/api/v1").replace(/\/api\/v1\/?$/, "");
+    fetch(`${backendBase}/api/v1/auth/providers`, { credentials: "include" })
+      .then((r) => r.json())
+      .then((res) => { if (res?.data) setProviders(res.data); })
+      .catch(() => {});
+  }, []);
 
-  const handleFormSubmission = (e) => {
+  const handleChange = (e) =>
+    setForm((p) => ({ ...p, [e.target.name]: e.target.value }));
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    makeLoginRequest(formData);
-  };
-
-  const makeLoginRequest = async (userData) => {
+    setError("");
     setLoading(true);
     try {
-      const res = await userService.login(userData);
-      if (res.status === 200) {
-        const userData = await userService.getCurrentUser();
-        if (userData) {
-          await updateUser();
-          if (userData.role === "jobSeeker") {
-            if (userData.userProfile.doneOnboarding === true) {
-              navigate("/");
-            } else {
-              navigate("/user-onboarding");
-            }
-          } else if (userData.role === "employer") {
-            if (userData.userProfile.doneOnboarding === true) {
-              console.log("Sending to dashboard");
-              navigate("/dashboard/home");
-            } else {
-              console.log(userData);
-              navigate("/company-onboarding");
-            }
-          }
-        }
-      }
-    } catch (error) {
-      setErrorMessage(error.response.data.message);
-      resetErrorMessage();
-    } finally {
-      setLoading(false);
+      const res = await userService.login(form);
+      if (res.statusCode !== 200) throw new Error(res.message);
+      await updateUser();
+      const user = await userService.getCurrentUser();
+      const u = user.data;
+      if (u.role === "admin") navigate("/admin");
+      else if (u.role === "jobSeeker") navigate(u.userProfile?.doneOnboarding ? "/" : "/user-onboarding");
+      else navigate(u.userProfile?.doneOnboarding ? "/dashboard/home" : "/company-onboarding");
+    } catch (err) {
+      setError(err.message || "Login failed. Please try again.");
     }
+    setLoading(false);
   };
 
+  const handleOAuth = (provider) => {
+    const backendBase = (api_url ?? "http://localhost:8500/api/v1").replace(/\/api\/v1\/?$/, "");
+    window.location.href = `${backendBase}/api/v1/auth/${provider}`;
+  };
+
+  const enabledProviders = OAUTH_PROVIDERS.filter((p) => providers[p.key]);
+
   return (
-    <div>
-      <div className="hidden font-semibold text-xl cursor-pointer md:flex items-center text-gray-800 px-16 mt-3">
-        <Link to="/" className="flex items-center font-Poppins">
-          <img
-            src={logo}
-            className="w-10 rounded-lg mr-3"
-            alt="JobHunter Logo"
-          />
-          / jobhunter
-        </Link>
-      </div>
-      <div className="flex flex-col sm:flex-row">
-        <div className="sm:w-3/6 sm:h-screen flex items-center justify-center sm:pt-5 sm:pl-5 md:w-3/5 lg:pl-16 lg:pt-5">
-          <div className="h-full w-full sm:text-right sm:pr-12 bg-black sm:pt-24 sm:pl-14 text-green-500 sm:rounded-t-lg lg:pt-44">
-            <h2 className="py-4 text-xl text-center sm:text-5xl sm:text-right font-bold sm:mb-5 sm:pl-4 xl:text-6xl ">
-              Find the job made for you.
-            </h2>
-            <p className="hidden sm:block font-light sm:pl-3 sm:text-lg text-white xl:text-xl xl:pl-16">
-              Browse over 130K jobs at top companies and fast-growing startups.
-            </p>
+    <div className="min-h-screen bg-base-200 flex">
+      {/* Left panel */}
+      <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-blue-700 via-blue-600 to-blue-500 flex-col items-center justify-center p-12 relative overflow-hidden">
+        <div className="absolute -top-24 -left-24 w-72 h-72 bg-white/10 rounded-full" />
+        <div className="absolute -bottom-16 -right-16 w-56 h-56 bg-white/10 rounded-full" />
+        <div className="relative text-center text-white max-w-sm">
+          <div className="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center mx-auto mb-6">
+            <i className="fa-solid fa-briefcase text-3xl text-white" />
+          </div>
+          <h2 className="text-4xl font-bold leading-tight mb-4">Find Your Perfect Job Today</h2>
+          <p className="text-blue-100 text-lg mb-10">
+            500+ companies hiring across India. Your next opportunity is one click away.
+          </p>
+          <div className="grid grid-cols-2 gap-4 text-left">
+            {[
+              { icon: "fa-bolt",              label: "Quick Apply",    sub: "One-click applications"  },
+              { icon: "fa-chart-line",        label: "AI Match Score", sub: "Know your job fit"       },
+              { icon: "fa-wand-magic-sparkles",label: "ATS Scorer",   sub: "Optimise your resume"    },
+              { icon: "fa-route",             label: "Career Path",    sub: "AI gap analysis"         },
+            ].map((f) => (
+              <div key={f.label} className="flex items-start gap-3 bg-white/10 rounded-xl p-3">
+                <div className="w-8 h-8 bg-white/20 rounded-lg flex items-center justify-center shrink-0">
+                  <i className={`fa-solid ${f.icon} text-sm text-white`} />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold">{f.label}</p>
+                  <p className="text-xs text-blue-200">{f.sub}</p>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
+      </div>
 
-        <div className="w-full sm:w-3/6 pt-7 sm:pt-14 md:w-2/5">
-          <div className="p-3 sm:p-10">
-            <h2 className="text-3xl font-bold">Login</h2>
-            <p className="mt-3">Find the job made for you!</p>
-            <form className="mt-6" onSubmit={handleFormSubmission}>
-              <div className="flex flex-col">
-                <label className=" font-semibold">Email:</label>
+      {/* Right panel */}
+      <div className="flex-1 flex items-center justify-center p-6">
+        <div className="w-full max-w-md">
+          <Link to="/" className="flex items-center gap-2 mb-8">
+            <div className="w-9 h-9 bg-primary rounded-xl flex items-center justify-center">
+              <i className="fa-solid fa-briefcase text-white text-sm" />
+            </div>
+            <span className="font-bold text-xl text-gray-800">JobHunter</span>
+          </Link>
 
-                <input
-                  type="text"
-                  name="email"
-                  required
-                  value={formData.email}
-                  onChange={handleInputChange}
-                  className="rounded h-10 text-base pl-5 mb-3 border-x border-y border-gray-400"
-                  placeholder="Email"
-                />
-                <label className=" font-semibold">Password:</label>
+          <div className="bg-white rounded-2xl shadow-sm border border-base-200 p-8">
+            <h1 className="text-2xl font-bold text-gray-900 mb-1">Welcome back</h1>
+            <p className="text-gray-500 text-sm mb-6">Sign in to continue your job search</p>
 
-                <input
-                  type="password"
-                  name="password"
-                  required
-                  value={formData.password}
-                  onChange={handleInputChange}
-                  className="rounded h-10 pl-5 text-base mb-3 border-x border-y border-gray-400"
-                  placeholder="Password"
-                />
-                <div className="flex justify-between">
-                  <span className="text-red-600 text-sm ml-2">
-                    {errorMessage}
-                  </span>
-                  <a
-                    href="#"
-                    className="text-right font-light text-black cursor-pointer mb-3 underline"
+            {/* OAuth buttons — only show enabled providers */}
+            {enabledProviders.length > 0 && (
+              <div className="flex flex-col gap-2.5 mb-5">
+                {enabledProviders.map((p) => (
+                  <button
+                    key={p.key}
+                    onClick={() => handleOAuth(p.key)}
+                    className={`flex items-center justify-center gap-3 w-full py-2.5 rounded-xl border bg-white text-sm font-medium text-black-700 transition ${p.border}`}
                   >
-                    Forget Password?
-                  </a>
+                    <i className={`${p.icon} text-lg ${p.iconColor}`} />
+                    {p.label}
+                  </button>
+                ))}
+                <div className="divider text-xs text-gray-400 my-1">or sign in with email</div>
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="form-control">
+                <label className="label pb-1">
+                  <span className="label-text font-medium text-gray-700">Email address</span>
+                </label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
+                    <i className="fa-solid fa-envelope text-sm" />
+                  </span>
+                  <input type="email" name="email" required value={form.email} onChange={handleChange}
+                    placeholder="you@example.com"
+                    className="input input-bordered w-full pl-9 focus:input-primary" />
                 </div>
-
-                <button className="bg-black rounded-md text-white font-normal text-sm h-11">
-                  {loading ? "Logging in..." : "Login"}
-                </button>
               </div>
 
-              {/* Temp Hidden */}
-              <div className="hidden flex items-center justify-center gap-5 my-6">
-                <div className="bg-gray-400 h-px w-1/4"></div>
-                <p className="text-gray-400 text-sm">or Login with Google</p>
-                <div className="bg-gray-400 h-px w-1/4"></div>
+              <div className="form-control">
+                <label className="label pb-1">
+                  <span className="label-text font-medium text-gray-700">Password</span>
+                  <a href="#" className="label-text-alt text-primary hover:underline">Forgot password?</a>
+                </label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
+                    <i className="fa-solid fa-lock text-sm" />
+                  </span>
+                  <input type={showPw ? "text" : "password"} name="password" required
+                    value={form.password} onChange={handleChange}
+                    placeholder="Enter your password"
+                    className="input input-bordered w-full pl-9 pr-10 focus:input-primary" />
+                  <button type="button" onClick={() => setShowPw((p) => !p)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                    <i className={`fa-solid ${showPw ? "fa-eye-slash" : "fa-eye"} text-sm`} />
+                  </button>
+                </div>
               </div>
+
+              {error && (
+                <div className="alert alert-error py-2 text-sm">
+                  <i className="fa-solid fa-circle-xmark" />{error}
+                </div>
+              )}
+
+              <button type="submit" disabled={loading} className="btn btn-primary w-full text-black mt-2">
+                {loading ? <><span className="loading loading-spinner loading-sm" /> Signing in…</> : "Sign In"}
+              </button>
             </form>
 
-            {/* Hidden google login button */}
-            <button className="hidden px-10 items-center justify-center gap-2 flex h-11 rounded-md text-black text-sm w-full border-x border-y border-gray-400">
-              <img
-                className="w-10 p-1"
-                src="https://www.freepnglogos.com/uploads/google-logo-png/google-logo-png-suite-everything-you-need-know-about-google-newest-0.png"
-                alt="Google Sign-In"
-              />
-              <span className="text-black font-normal">
-                Sign in with Google
-              </span>
-            </button>
-            <div className="mt-5">
-              <p className="cursor-pointer text-center">
-                Don't have an account?{" "}
-                <Link to="/signup" className="underline">
-                  Sign up
-                </Link>
-              </p>
-            </div>
+            <p className="text-center text-sm text-gray-600 mt-6">
+              New to JobHunter?{" "}
+              <Link to="/signup" className="text-primary font-semibold hover:underline">Create an account</Link>
+            </p>
           </div>
         </div>
       </div>
     </div>
   );
 }
-
-export default Login;

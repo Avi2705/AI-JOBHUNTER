@@ -1,52 +1,27 @@
-:root {
-  --total-brand: 20;
-  --logo-width: 12rem;
-  --total-logo-width: calc(
-    var(var(--total-brand) * var(var(--logo-width) * 2))
-  );
+/* ── Logo Marquee — pure CSS infinite scroll ─────────────────────────────────
+   No JavaScript. No network requests. Just CSS animation.
+   The logo list is doubled in JSX so when we translate -50% the loop
+   is seamless — the second half looks identical to the first.
+────────────────────────────────────────────────────────────────────────────── */
+
+.logo-marquee {
+  width: max-content;
+  animation: marquee-scroll 28s linear infinite;
+  will-change: transform; /* promote to GPU layer for smooth animation */
 }
 
-.silder {
-  position: relative;
-  height: 12rem;
-  background-color: #fff;
-  box-shadow: 0 0.8rem -0.2rem #0001;
-  display: flex;
-  align-items: center;
-  overflow: hidden;
-  border-top: 1px solid rgb(209, 213, 219);
-  border-bottom: 1px solid rgb(209, 213, 219);
+.logo-marquee:hover {
+  animation-play-state: paused; /* pause on hover so users can read */
 }
 
-.silder::before,
-.silder::after {
-  position: absolute;
-  content: "";
-  height: 100%;
-  width: var(--logo-width);
+@keyframes marquee-scroll {
+  0%   { transform: translateX(0); }
+  100% { transform: translateX(-50%); /* -50% = exactly one copy's width */ }
 }
-.silder::before {
-  left: 0;
-  background: linear-gradient(to right, #fff, #0000 100%);
-}
-.silder::after {
-  right: 0;
-  background: linear-gradient(to left, #fff, #0000 100%);
-}
-.silder ul.brands {
-  list-style: none;
-  width: (var(--total-logo-width));
-  display: flex;
-  animation: slideLeft 14s linear infinite;
-}
-@keyframes slideLeft {
-  100% {
-    transform: translateX(calc(-20% / 2));
+
+/* Respect reduced motion preference */
+@media (prefers-reduced-motion: reduce) {
+  .logo-marquee {
+    animation: none;
   }
-}
-ul.brands li.brand-logo {
-  width: var(--logo-width);
-  font-size: 2rem;
-  text-align: center;
-  margin-left: 3rem;
 }

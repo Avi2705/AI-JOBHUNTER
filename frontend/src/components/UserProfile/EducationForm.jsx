@@ -108,7 +108,7 @@ function EducationForm({
     try {
       const res = await userService.updateUserProfile(update);
       setSaving(false);
-      if (res.status === 200) {
+      if (res.statusCode === 200) {
         updateUser();
         setShowAddEducation(false);
         setEducationFormData(initialFormData);
@@ -156,7 +156,7 @@ function EducationForm({
   };
   return (
     <div className="bg-gray-100 p-5">
-      <form className="flex flex-col gap-2.5">
+      <form className="flex flex-col gap-2.5" onSubmit={handleFormSubmit}>
         <div>
           <div className={showDropdown ? "" : "hidden"}>
             <InputField
