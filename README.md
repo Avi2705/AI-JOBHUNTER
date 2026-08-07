@@ -196,3 +196,5 @@ It’s perfect for:
 
 ### 🔍 SEO Keywords (for GitHub Search)
 > MERN Stack Project, AI Job Portal, OpenAI Integration, React Node MongoDB, Job Board App, Job Application Tracker, AI Recruitment Tool, Full Stack Project, Cloudinary, Redux Toolkit, Node.js Express.js Project, AI Job Description Generator, GitHub MERN Project, AI Powered Job Portal, Job Board with AI, Student Project MERN, Open Source Job Portal
+#   A I - J O B H U N T E R  
+ 
