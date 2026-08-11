@@ -129,7 +129,7 @@ export default function ResumeAnalysis() {
         >
           {atsLoading
             ? <><span className="loading loading-spinner loading-xs" /> Analyzing…</>
-            : <><i className="fa-solid fa-wand-magic-sparkles" /> Score My Resume</>
+            : < span className="p-1">Score My Resume</span>
           }
         </button>
 
@@ -170,8 +170,7 @@ export default function ResumeAnalysis() {
         >
           {gapLoading
             ? <><span className="loading loading-spinner loading-xs" /> Analyzing…</>
-            : <><i className="fa-solid fa-chart-line" /> Analyse My Profile</>
-          }
+            : <span className="p-1"> Analyse My Profile</span>          }
         </button>
 
         {(gapLoading || gapData) && (

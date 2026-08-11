@@ -37,7 +37,7 @@ export const getAllApplications = asyncHandler(async (req: Request, res: Respons
   const { jobId } = req.query as { jobId?: string };
 
   const matchStage: Record<string, unknown> = {
-    employer: new mongoose.Types.ObjectId(_id as string),
+    employer: new mongoose.Types.ObjectId(_id as unknown as string),
   };
   if (jobId) matchStage._id = new mongoose.Types.ObjectId(jobId);
 
@@ -70,7 +70,7 @@ export const getShortListedCandidates = asyncHandler(async (req: Request, res: R
   if (role !== "employer") throw new ApiError(401, "Unauthorized: employers only");
 
   const shortlisted = await Job.aggregate([
-    { $match: { employer: new mongoose.Types.ObjectId(_id as string) } },
+    { $match: { employer: new mongoose.Types.ObjectId(_id as unknown as string) } },
     { $match: { "shortlistedCandidates.0": { $exists: true } } },
     { $unwind: "$shortlistedCandidates" },
     { $project: { _id: 1, applicant: "$shortlistedCandidates", job: "$_id" } },

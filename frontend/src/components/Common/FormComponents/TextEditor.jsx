@@ -1,18 +1,19 @@
 import React from "react";
 import MDEditor from "@uiw/react-md-editor";
 
-function TextEditor({
-  label,
-  id,
-  value,
-  onChange,
-  placeholder,
-  isRequired,
-  aiButton,
-  description,
-  handleGenerate,
-  generatingDescription,
-}) {
+function TextEditor(props = {}) {
+  const {
+    label,
+    id,
+    value,
+    onChange,
+    placeholder = "",
+    isRequired = false,
+    aiButton = false,
+    description = "",
+    handleGenerate,
+    generatingDescription = false,
+  } = props;
   const handleMarkdownChange = (markdown) => {
     onChange({
       target: {

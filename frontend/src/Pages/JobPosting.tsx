@@ -166,16 +166,16 @@ export default function JobPosting() {
         <div className="p-3 font-medium text-lg px-5 border-b">1. Job Details</div>
         <div className="p-5">
           <form className="flex flex-col gap-3" onSubmit={handleSubmit}>
-            <InputField label="Title" isRequired placeholder="e.g. Software Engineer" id="title" name="title" onChange={handleInputChange} />
-            <SelectInput label="Type of position" isRequired id="type" options={jobTypeOptions} onChange={handleInputChange} />
-            <SelectInput label="Primary role" isRequired id="primaryRole" options={roleOptions} optgroup onChange={handleInputChange} />
-            <SelectInput label="Years of experience" isRequired id="experience" options={expOptions} onChange={handleInputChange} />
+            <InputField label="Title" isRequired placeholder="e.g. Software Engineer" id="title" name="title" value={formData.title} onChange={handleInputChange} />
+            <SelectInput label="Type of position" isRequired id="type" name="type" value={formData.type} options={jobTypeOptions} onChange={handleInputChange} />
+            <SelectInput label="Primary role" isRequired id="primaryRole" name="primaryRole" value={formData.primaryRole} options={roleOptions} optgroup onChange={handleInputChange} />
+            <SelectInput label="Years of experience" isRequired id="experience" name="experience" value={formData.experience} options={expOptions} onChange={handleInputChange} />
             <div>
               <label className="font-medium">Skills <span className="text-gray-500">*</span></label>
-              <SkillsSearch selectedSkills={selectedSkills} setSelectedSkills={setSelectedSkills} />
+              <SkillsSearch selectedSkills={selectedSkills} setSelectedSkills={setSelectedSkills} profile={undefined} />
             </div>
-            <InputField label="Education" id="education" value={formData.education} onChange={handleInputChange} placeholder="e.g. B.Tech Computer Science" />
-            <InputField label="Location" id="location" value={formData.location} onChange={handleInputChange} placeholder="e.g. Bengaluru, India" />
+            <InputField label="Education" id="education" name="education" value={formData.education} onChange={handleInputChange} placeholder="e.g. B.Tech Computer Science" />
+            <InputField label="Location" id="location" name="location" value={formData.location} onChange={handleInputChange} placeholder="e.g. Bengaluru, India" />
             <InputField label="Application Deadline" isRequired id="applicationDeadline" name="applicationDeadline" type="date" value={formData.applicationDeadline} onChange={handleInputChange} />
             <div className="flex flex-col gap-2">
               <span className="font-semibold">Work Mode</span>
@@ -195,15 +195,16 @@ export default function JobPosting() {
               <InputField label="Salary From" id="from" type="number" value={String(formData.salaryRange.from)} onChange={handleSalaryChange} />
               <InputField label="Salary To"   id="to"   type="number" value={String(formData.salaryRange.to)}   onChange={handleSalaryChange} />
             </div>
-            <Checkbox label="Urgent?" name="urgent" checked={formData.urgent} onChange={handleCheckboxChange} />
+            <Checkbox label="Urgent?" id="urgent" name="urgent" checked={formData.urgent} onChange={handleCheckboxChange} />
             <TextEditor label="Description" isRequired id="description" name="description" value={formData.description}
-              onChange={handleInputChange} aiButton handleGenerate={handleGenerate} generatingDescription={generatingDescription} />
+              onChange={handleInputChange} aiButton handleGenerate={handleGenerate} generatingDescription={generatingDescription ?? false} />
             <SubmissionButton
               label={submitting ? "Submitting…" : "Post Job"}
               type="submit"
               variant="primary"
               loading={submitting}
               disabled={submitting}
+              onClick={() => undefined}
             />
           </form>
         </div>

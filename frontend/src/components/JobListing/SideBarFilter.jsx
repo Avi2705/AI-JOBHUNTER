@@ -1,186 +1,216 @@
 import React from "react";
+import { X, SlidersHorizontal } from "lucide-react";
 
-const JOB_TYPES  = ["Full-time", "Part-time", "Internship", "Freelance"];
-const WORK_MODES = ["Onsite", "Hybrid", "Remote"];
+const JOB_TYPES    = ["Full-time", "Part-time", "Internship", "Freelance"];
+const WORK_MODES   = ["Remote", "Hybrid", "Onsite"];
 const DATE_OPTIONS = [
   { label: "Today",      value: "today"      },
   { label: "This week",  value: "this_week"  },
   { label: "This month", value: "this_month" },
 ];
 const SALARY_OPTIONS = [
-  { label: "Under ₹3L",    from: 0,       to: 300000    },
-  { label: "₹3L – ₹6L",   from: 300000,  to: 600000    },
-  { label: "₹6L – ₹10L",  from: 600000,  to: 1000000   },
-  { label: "₹10L – ₹20L", from: 1000000, to: 2000000   },
-  { label: "₹20L+",       from: 2000000, to: 10000000000 },
+  { label: "Under ₹3L",    from: 0,          to: 300_000         },
+  { label: "₹3L – ₹6L",   from: 300_000,    to: 600_000         },
+  { label: "₹6L – ₹10L",  from: 600_000,    to: 1_000_000       },
+  { label: "₹10L – ₹20L", from: 1_000_000,  to: 2_000_000       },
+  { label: "₹20L+",       from: 2_000_000,  to: 10_000_000_000  },
 ];
 
-const activeCount = (filters) => {
+function countActive(f) {
   let n = 0;
-  if (filters.datePosted)          n++;
-  if (filters.jobTypes.length)     n += filters.jobTypes.length;
-  if (filters.workMode.length)     n += filters.workMode.length;
-  if (filters.experience < 30)     n++;
-  if (filters.salaryRange.from > 0 || filters.salaryRange.to < 10000000000) n++;
+  if (f.datePosted)        n++;
+  if (f.jobTypes?.length)  n += f.jobTypes.length;
+  if (f.workMode?.length)  n += f.workMode.length;
+  if (f.experience < 30)   n++;
+  if (f.salaryRange?.from > 0 || f.salaryRange?.to < 10_000_000_000) n++;
   return n;
-};
+}
+
+function FilterSection({ title, children }) {
+  return (
+    <div>
+      <p className="text-[10px] font-bold text-[#5a5a80] uppercase tracking-[0.12em] mb-3">{title}</p>
+      {children}
+    </div>
+  );
+}
 
 export default function SideBarFilter({ filters, setFilters }) {
   const toggle = (key, val) =>
     setFilters((p) => ({
       ...p,
-      [key]: p[key].includes(val) ? p[key].filter((v) => v !== val) : [...p[key], val],
+      [key]: p[key].includes(val)
+        ? p[key].filter((v) => v !== val)
+        : [...p[key], val],
     }));
 
-  const setSalary = (from, to) =>
-    setFilters((p) => ({ ...p, salaryRange: { from, to } }));
-
   const clear = () =>
-    setFilters({ search: "", location: "", datePosted: "", jobTypes: [], experience: 30, salaryRange: { from: 0, to: 10000000000 }, workMode: [] });
+    setFilters({
+      search: "", location: "", datePosted: "",
+      jobTypes: [], experience: 30,
+      salaryRange: { from: 0, to: 10_000_000_000 },
+      workMode: [],
+    });
 
-  const count = activeCount(filters);
+  const count = countActive(filters);
 
   return (
-    <aside className="bg-white rounded-2xl border border-base-200 p-5 text-sm">
+    <aside
+      className="rounded-2xl border border-white/8 overflow-hidden"
+      style={{ background: "var(--bg-card-2)" }}
+      aria-label="Job filters"
+    >
       {/* Header */}
-      <div className="flex items-center justify-between mb-5">
+      <div className="flex items-center justify-between px-5 py-4 border-b border-white/7">
         <div className="flex items-center gap-2">
-          <i className="fa-solid fa-sliders text-primary" />
-          <span className="font-semibold text-gray-800">Filters</span>
+          <SlidersHorizontal size={14} className="text-indigo-400" />
+          <span className="font-display font-bold text-white text-sm">Filters</span>
           {count > 0 && (
-            <span className="bg-primary text-white text-xs w-5 h-5 rounded-full flex items-center justify-center font-bold">
+            <span className="w-5 h-5 rounded-full bg-indigo-600 text-white text-[10px] font-bold flex items-center justify-center">
               {count}
             </span>
           )}
         </div>
         {count > 0 && (
-          <button onClick={clear} className="text-xs text-red-500 hover:text-red-700 font-semibold underline underline-offset-2">
-            Clear all
+          <button
+            onClick={clear}
+            className="flex items-center gap-1 text-xs font-semibold text-rose-400 hover:text-rose-300 transition-colors"
+          >
+            <X size={12} /> Clear all
           </button>
         )}
       </div>
 
-      {/* Date Posted */}
-      <div className="mb-5">
-        <p className="font-semibold text-gray-700 mb-3">Date Posted</p>
-        <div className="flex flex-col gap-2">
-          {DATE_OPTIONS.map((o) => (
-            <label key={o.value} className="flex items-center gap-2.5 cursor-pointer group">
-              <input
-                type="radio"
-                name="datePosted"
-                className="radio radio-primary radio-sm"
-                checked={filters.datePosted === o.value}
-                onChange={() => setFilters((p) => ({ ...p, datePosted: o.value }))}
-              />
-              <span className="text-gray-600 group-hover:text-gray-900 transition">{o.label}</span>
-            </label>
-          ))}
-          {filters.datePosted && (
-            <button onClick={() => setFilters((p) => ({ ...p, datePosted: "" }))}
-              className="text-xs text-gray-400 hover:text-red-500 text-left mt-1">
-              ✕ Clear date
-            </button>
-          )}
-        </div>
-      </div>
+      <div className="px-5 py-5 space-y-6">
 
-      <div className="divider my-3" />
-
-      {/* Job Type */}
-      <div className="mb-5">
-        <p className="font-semibold text-gray-700 mb-3">Job Type</p>
-        <div className="grid grid-cols-2 gap-2">
-          {JOB_TYPES.map((t) => {
-            const active = filters.jobTypes.includes(t);
-            return (
-              <button
-                key={t}
-                onClick={() => toggle("jobTypes", t)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${
-                  active
-                    ? "bg-blue-600 text-white border-blue-600"
-                    : "bg-white text-gray-700 border-gray-300 hover:border-blue-400 hover:text-blue-600"
-                }`}
-              >
-                {t}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="divider my-3" />
-
-      {/* Work Mode */}
-      <div className="mb-5">
-        <p className="font-semibold text-gray-700 mb-3">Work Mode</p>
-        <div className="flex flex-col gap-2">
-          {WORK_MODES.map((m) => (
-            <label key={m} className="flex items-center gap-2.5 cursor-pointer">
-              <input
-                type="checkbox"
-                className="checkbox checkbox-primary checkbox-sm"
-                checked={filters.workMode.includes(m)}
-                onChange={() => toggle("workMode", m)}
-              />
-              <span className="text-gray-600">{m}</span>
-            </label>
-          ))}
-        </div>
-      </div>
-
-      <div className="divider my-3" />
-
-      {/* Experience */}
-      <div className="mb-5">
-        <div className="flex justify-between items-center mb-3">
-          <p className="font-semibold text-gray-700">Experience</p>
-          <span className="text-primary text-xs font-bold">
-            {filters.experience < 30 ? `Up to ${filters.experience} yrs` : "Any"}
-          </span>
-        </div>
-        <input
-          type="range" min="0" max="30"
-          value={filters.experience}
-          onChange={(e) => setFilters((p) => ({ ...p, experience: Number(e.target.value) }))}
-          className="range range-primary range-sm w-full"
-        />
-        <div className="flex justify-between text-xs text-gray-400 mt-1">
-          <span>0 yrs</span><span>30 yrs</span>
-        </div>
-      </div>
-
-      <div className="divider my-3" />
-
-      {/* Salary */}
-      <div>
-        <p className="font-semibold text-gray-700 mb-3">Salary (Per Year)</p>
-        <div className="flex flex-col gap-2">
-          {SALARY_OPTIONS.map((o) => {
-            const active = filters.salaryRange.from === o.from && filters.salaryRange.to === o.to;
-            return (
-              <label key={o.label} className="flex items-center gap-2.5 cursor-pointer">
+        {/* Date Posted */}
+        <FilterSection title="Date Posted">
+          <div className="space-y-2">
+            {DATE_OPTIONS.map((o) => (
+              <label key={o.value} className="flex items-center gap-2.5 cursor-pointer group">
                 <input
                   type="radio"
-                  name="salary"
-                  className="radio radio-primary radio-sm"
-                  checked={active}
-                  onChange={() => setSalary(o.from, o.to)}
+                  name="datePosted"
+                  checked={filters.datePosted === o.value}
+                  onChange={() => setFilters((p) => ({ ...p, datePosted: o.value }))}
+                  className="accent-indigo-500 w-3.5 h-3.5"
+                  aria-label={o.label}
                 />
-                <span className="text-gray-600">{o.label}</span>
+                <span className="text-sm text-[#a0a0c8] group-hover:text-white transition-colors">{o.label}</span>
               </label>
-            );
-          })}
-          {(filters.salaryRange.from > 0 || filters.salaryRange.to < 10000000000) && (
-            <button
-              onClick={() => setSalary(0, 10000000000)}
-              className="text-xs text-gray-400 hover:text-red-500 text-left mt-1"
-            >
-              ✕ Clear salary
-            </button>
-          )}
-        </div>
+            ))}
+            {filters.datePosted && (
+              <button onClick={() => setFilters((p) => ({ ...p, datePosted: "" }))}
+                className="text-xs text-[#5a5a80] hover:text-rose-400 transition-colors mt-1">
+                ✕ Clear
+              </button>
+            )}
+          </div>
+        </FilterSection>
+
+        <div className="h-px bg-white/6" />
+
+        {/* Job Type */}
+        <FilterSection title="Job Type">
+          <div className="flex flex-wrap gap-2">
+            {JOB_TYPES.map((t) => {
+              const active = filters.jobTypes.includes(t);
+              return (
+                <button
+                  key={t}
+                  onClick={() => toggle("jobTypes", t)}
+                  aria-pressed={active}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
+                    active
+                      ? "bg-indigo-600 text-white border-indigo-600 shadow-sm shadow-indigo-900/50"
+                      : "bg-white/4 text-[#a0a0c8] border-white/8 hover:border-indigo-500/40 hover:text-indigo-300"
+                  }`}
+                >
+                  {t}
+                </button>
+              );
+            })}
+          </div>
+        </FilterSection>
+
+        <div className="h-px bg-white/6" />
+
+        {/* Work Mode */}
+        <FilterSection title="Work Mode">
+          <div className="space-y-2">
+            {WORK_MODES.map((m) => (
+              <label key={m} className="flex items-center gap-2.5 cursor-pointer group">
+                <input
+                  type="checkbox"
+                  checked={filters.workMode.includes(m)}
+                  onChange={() => toggle("workMode", m)}
+                  className="accent-indigo-500 w-3.5 h-3.5 rounded"
+                  aria-label={m}
+                />
+                <span className="text-sm text-[#a0a0c8] group-hover:text-white transition-colors">{m}</span>
+              </label>
+            ))}
+          </div>
+        </FilterSection>
+
+        <div className="h-px bg-white/6" />
+
+        {/* Experience */}
+        <FilterSection title="Experience">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs text-[#5a5a80]">Max years</span>
+            <span className="text-xs font-bold text-indigo-400">
+              {filters.experience < 30 ? `≤ ${filters.experience} yrs` : "Any"}
+            </span>
+          </div>
+          <input
+            type="number"
+            min="0" max="30"
+            value={filters.experience}
+            onChange={(e) => setFilters((p) => ({ ...p, experience: Number(e.target.value) }))}
+            className="w-full px-3 py-2 rounded-xl border border-white/8 bg-white/4 text-white text-sm outline-none focus:border-indigo-500/50 transition-all"
+            aria-label="Years of experience"
+          />
+          <div className="flex justify-between text-[10px] text-[#5a5a80] mt-1.5 px-0.5">
+            <span>Fresher</span>
+            <span>30+ yrs</span>
+          </div>
+        </FilterSection>
+
+        <div className="h-px bg-white/6" />
+
+        {/* Salary */}
+        <FilterSection title="Salary (Per Year)">
+          <div className="space-y-2">
+            {SALARY_OPTIONS.map((o) => {
+              const active =
+                filters.salaryRange?.from === o.from &&
+                filters.salaryRange?.to === o.to;
+              return (
+                <label key={o.label} className="flex items-center gap-2.5 cursor-pointer group">
+                  <input
+                    type="radio"
+                    name="salary"
+                    checked={active}
+                    onChange={() => setFilters((p) => ({ ...p, salaryRange: { from: o.from, to: o.to } }))}
+                    className="accent-indigo-500 w-3.5 h-3.5"
+                    aria-label={o.label}
+                  />
+                  <span className="text-sm text-[#a0a0c8] group-hover:text-white transition-colors">{o.label}</span>
+                </label>
+              );
+            })}
+            {(filters.salaryRange?.from > 0 || filters.salaryRange?.to < 10_000_000_000) && (
+              <button
+                onClick={() => setFilters((p) => ({ ...p, salaryRange: { from: 0, to: 10_000_000_000 } }))}
+                className="text-xs text-[#5a5a80] hover:text-rose-400 transition-colors mt-1"
+              >
+                ✕ Clear
+              </button>
+            )}
+          </div>
+        </FilterSection>
+
       </div>
     </aside>
   );

@@ -7,6 +7,20 @@ import { seedAdmin } from "./utils/seedAdmin.js";
 import { getRedisClient } from "./config/redis.js";
 import { startJobSyncWorker } from "./workers/jobSync.worker.js";
 import { startJobSyncScheduler } from "./cron/jobSync.cron.js";
+import fs from "fs";
+import path from "path";
+
+// ── Ensure upload directories exist at startup ────────────────────────────────
+const uploadDirs = [
+  path.resolve(process.cwd(), "../uploads/profile-pictures"),
+  path.resolve(process.cwd(), "../uploads/resumes"),
+  path.resolve(process.cwd(), "uploads/profile-pictures"),
+  path.resolve(process.cwd(), "uploads/resumes"),
+];
+for (const dir of uploadDirs) {
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+}
+
 
 const PORT = parseInt(process.env.PORT ?? "8000", 10);
 

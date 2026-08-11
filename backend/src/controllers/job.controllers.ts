@@ -27,6 +27,9 @@ export const authPing = (_req: Request, res: Response) => {
   res.send("Job Auth is working");
 };
 
+const cleanEllipsis = (str: string): string =>
+  str ? str.replace(/[\s.…]*(\.{3,}|…)+[\s.…]*$/g, ".").replace(/(\.{3,}|…)/g, " ").replace(/\s{2,}/g, " ").trim() : "";
+
 export const getJobs = asyncHandler(async (req: Request, res: Response) => {
   const page  = parseInt(req.query.page  as string, 10) || 1;
   const limit = parseInt(req.query.limit as string, 10) || 10;
@@ -38,6 +41,7 @@ export const getJobs = asyncHandler(async (req: Request, res: Response) => {
     if (req.query.search) {
       q.$or = [
         { title:       { $regex: req.query.search, $options: "i" } },
+        { company:     { $regex: req.query.search, $options: "i" } },
         { description: { $regex: req.query.search, $options: "i" } },
         { skills:      { $regex: req.query.search, $options: "i" } },
       ];
@@ -84,7 +88,7 @@ export const getJobs = asyncHandler(async (req: Request, res: Response) => {
   const normalizedExternal = externalJobs.map((job) => ({
     _id:             job._id,
     title:           job.title,
-    description:     job.description,
+    description:     cleanEllipsis(job.description),
     responsibilities: job.responsibilities ?? [],
     requirements:    job.requirements  ?? [],
     skills:          job.skills        ?? [],
@@ -96,10 +100,18 @@ export const getJobs = asyncHandler(async (req: Request, res: Response) => {
     datePosted:      job.datePosted,
     active:          job.active,
     benefits:        job.benefits ?? [],
+    education:       job.education ?? "",
     isExternal:      true,
     source:          job.source,
     sourceUrl:       job.sourceUrl,
-    employer: { userProfile: { companyName: job.company, companyLogo: job.companyLogo ?? "" } },
+    employer: {
+      _id: job._id,
+      userProfile: {
+        companyName: job.company,
+        companyLogo: job.companyLogo ?? "",
+        companyDescription: `Verified listing from ${job.company}${job.source ? ` via ${job.source}` : ""}.`
+      }
+    },
   }));
 
   const merged = [...internalJobs.map((j) => j.toObject()), ...normalizedExternal]
@@ -126,7 +138,7 @@ export const getJobById = asyncHandler(async (req: Request, res: Response, next:
 
   if (job) {
     const jobCopy = await Job.findById(id);
-    const jobObj = job.toObject() as Record<string, unknown>;
+    const jobObj = (job.toObject() as unknown) as Record<string, unknown>;
     jobObj.numberOfApplicants = jobCopy?.applicants.length ?? 0;
     jobObj.description = sanitizeHtml(job.description);
     return res.status(200).json(new ApiResponse(200, jobObj, "Job fetched successfully"));
@@ -137,7 +149,7 @@ export const getJobById = asyncHandler(async (req: Request, res: Response, next:
     const normalized = {
       _id:             externalJob._id,
       title:           externalJob.title,
-      description:     externalJob.description,
+      description:     cleanEllipsis(externalJob.description),
       responsibilities: externalJob.responsibilities ?? [],
       requirements:    externalJob.requirements  ?? [],
       skills:          externalJob.skills        ?? [],
@@ -149,11 +161,19 @@ export const getJobById = asyncHandler(async (req: Request, res: Response, next:
       datePosted:      externalJob.datePosted,
       active:          externalJob.active,
       benefits:        externalJob.benefits ?? [],
+      education:       externalJob.education ?? "",
       numberOfApplicants: 0,
       isExternal:      true,
       source:          externalJob.source,
       sourceUrl:       externalJob.sourceUrl,
-      employer: { userProfile: { companyName: externalJob.company, companyLogo: externalJob.companyLogo ?? "" } },
+      employer: {
+        _id: externalJob._id,
+        userProfile: {
+          companyName: externalJob.company,
+          companyLogo: externalJob.companyLogo ?? "",
+          companyDescription: `Verified listing from ${externalJob.company}${externalJob.source ? ` via ${externalJob.source}` : ""}.`
+        }
+      },
     };
     return res.status(200).json(new ApiResponse(200, normalized, "Job fetched successfully"));
   }
@@ -240,24 +260,21 @@ export const applyForJob = asyncHandler(async (req: Request, res: Response) => {
     if (!externalJob) throw new ApiError(404, "Job not found");
   }
 
-  // Record application in user's profile regardless of internal/external
-  const user = await User.findById(_id);
-  if (!user) throw new ApiError(404, "User not found");
+  // Record application in user's profile using $push (avoids Mixed field mutation issues)
+  const userCheck = await User.findById(_id).select("userProfile.applications").lean();
+  if (!userCheck) throw new ApiError(404, "User not found");
 
-  const profile = user.userProfile as IJobSeekerProfile;
-
-  // Check if already applied (for external jobs)
-  const alreadyApplied = (profile.applications ?? []).some(
-    (id) => id.toString() === jobId
+  const alreadyApplied = ((userCheck as any).userProfile?.applications ?? []).some(
+    (id: any) => String(id) === jobId
   );
   if (alreadyApplied && !internalJob) {
     throw new ApiError(400, "Job has already been applied for");
   }
 
-  if (!profile.applications) profile.applications = [];
-  profile.applications.push(new mongoose.Types.ObjectId(jobId));
-  user.markModified("userProfile.applications");
-  await user.save();
+  await User.findByIdAndUpdate(
+    _id as any,
+    { $push: { "userProfile.applications": new mongoose.Types.ObjectId(jobId) } } as any
+  );
 
   return res.status(200).json(new ApiResponse(200, {}, "Job applied successfully"));
 });
@@ -267,17 +284,24 @@ export const saveJob = asyncHandler(async (req: Request, res: Response) => {
   const jobId = req.params.id;
   if (role !== "jobSeeker") throw new ApiError(403, "Only job seekers can save jobs.");
 
-  const user = await User.findById(_id);
+  if (!mongoose.isValidObjectId(jobId)) throw new ApiError(400, "Invalid job ID");
+
+  // Check if already saved using DB query (avoids Mixed field parsing issues)
+  const user = await User.findById(_id).select("userProfile.savedJobs").lean();
   if (!user) throw new ApiError(404, "User not found");
 
-  const profile = user.userProfile as IJobSeekerProfile;
-  if ((profile.savedJobs ?? []).some((id) => id.toString() === jobId))
-    throw new ApiError(400, "Job is already saved");
+  const savedJobs = (user as any).userProfile?.savedJobs ?? [];
+  const alreadySaved = savedJobs.some(
+    (id: any) => String(id) === jobId
+  );
+  if (alreadySaved) return res.status(200).json(new ApiResponse(200, {}, "Job is already saved"));
 
-  if (!profile.savedJobs) profile.savedJobs = [];
-  profile.savedJobs.push(new mongoose.Types.ObjectId(jobId));
-  user.markModified("userProfile.savedJobs");
-  await user.save();
+  // Use $push directly on the Mixed subdocument field — most reliable approach
+  await User.findByIdAndUpdate(
+    _id as any,
+    { $push: { "userProfile.savedJobs": new mongoose.Types.ObjectId(jobId) } } as any,
+    { new: true }
+  );
 
   return res.status(200).json(new ApiResponse(200, {}, "Saved the job successfully"));
 });
@@ -298,26 +322,41 @@ export const getCompanies = asyncHandler(async (req: Request, res: Response) => 
   const employerUsers = await User.find({
     role: "employer",
     "userProfile.doneOnboarding": true,
-  }).select("userProfile.companyName userProfile.companyLogo userProfile.jobListings userProfile.companySize userProfile.companySocialProfiles");
+  }).select("_id userProfile.companyName userProfile.companyLogo userProfile.companySize userProfile.companySocialProfiles");
 
-  const internalCompanies = employerUsers.map((u) => {
-    const profile = u.userProfile as IEmployerProfile;
-    return {
-      _id:         u._id,
-      companyName: profile.companyName ?? "",
-      companyLogo: profile.companyLogo ?? "",
-      companySize: profile.companySize ?? "",
-      jobCount:    (profile.jobListings ?? []).length,
-      source:      "internal" as const,
-      socialProfiles: profile.companySocialProfiles,
-    };
-  });
+  // Count active jobs per employer directly from the Job collection (avoids stale jobListings array)
+  const employerIds = employerUsers.map((u) => u._id);
+  const jobCountAgg = await Job.aggregate([
+    { $match: { employer: { $in: employerIds }, active: true } },
+    { $group: { _id: "$employer", count: { $sum: 1 } } },
+  ]);
+  const jobCountMap = new Map<string, number>(
+    jobCountAgg.map((r) => [String(r._id), r.count as number])
+  );
 
-  // 2. External companies: distinct companies from ExternalJob collection
+  const internalCompanies = employerUsers
+    .map((u) => {
+      const profile = u.userProfile as IEmployerProfile;
+      const count   = jobCountMap.get(String(u._id)) ?? 0;
+      return {
+        _id:         u._id,
+        companyName: profile.companyName ?? "",
+        companyLogo: profile.companyLogo ?? "",
+        companySize: profile.companySize ?? "",
+        jobCount:    count,
+        source:      "internal" as const,
+        socialProfiles: profile.companySocialProfiles,
+      };
+    })
+    .filter((c) => c.jobCount > 0); // only show companies with active listings
+
+  // 2. External companies: distinct companies from ExternalJob collection (case-insensitive trim)
   const externalCompanyAgg = await ExternalJob.aggregate([
     { $match: { active: true, company: { $exists: true, $ne: "" } } },
-    { $group: {
-        _id:         "$company",
+    {
+      $group: {
+        _id:         { $toLower: { $trim: { input: "$company" } } },
+        displayName: { $first: { $trim: { input: "$company" } } },
         companyLogo: { $first: "$companyLogo" },
         jobCount:    { $sum: 1 },
         sources:     { $addToSet: "$source" },
@@ -328,8 +367,8 @@ export const getCompanies = asyncHandler(async (req: Request, res: Response) => 
   ]);
 
   const externalCompanies = externalCompanyAgg.map((c) => ({
-    _id:         c._id,
-    companyName: c._id as string,
+    _id:         c.displayName,
+    companyName: c.displayName as string,
     companyLogo: (c.companyLogo as string) ?? "",
     companySize: "",
     jobCount:    c.jobCount as number,
@@ -356,15 +395,57 @@ export const getSavedJobs = asyncHandler(async (req: Request, res: Response) => 
   if (!user) throw new ApiError(404, "User not found");
 
   const profile = user.userProfile as IJobSeekerProfile;
-  const savedJobs: unknown[] = [...(profile.savedJobs ?? [])];
+  const savedJobIds = (profile.savedJobs ?? []).map(
+    (id) => new mongoose.Types.ObjectId(String(id))  // force ObjectId — Mixed field stores strings
+  );
 
-  for (let i = 0; i < savedJobs.length; i++) {
-    savedJobs[i] = await Job.findById(savedJobs[i])
-      .populate({ path: "employer", select: "userProfile.companyLogo userProfile.companyName" })
-      .select("salaryRange _id title location");
+  if (savedJobIds.length === 0) {
+    return res.status(200).json(new ApiResponse(200, [], "No saved jobs"));
   }
 
-  return res.status(200).json(new ApiResponse(200, savedJobs, "Saved jobs fetched successfully"));
+  const results = await Promise.all(
+    savedJobIds.map(async (id) => {
+      // Try internal Job first
+      const internalJob = await Job.findById(id)
+        .populate({ path: "employer", select: "userProfile.companyLogo userProfile.companyName" })
+        .select("salaryRange _id title location type workMode skills employer datePosted")
+        .lean()
+        .catch(() => null);
+
+      if (internalJob) return internalJob;
+
+      // Try external job
+      const externalJob = await ExternalJob.findById(id)
+        .select("_id title location type workMode skills company companyLogo salaryRange datePosted source")
+        .lean()
+        .catch(() => null);
+
+      if (externalJob) {
+        return {
+          _id:        externalJob._id,
+          title:      externalJob.title,
+          location:   externalJob.location,
+          type:       externalJob.type,
+          workMode:   externalJob.workMode,
+          skills:     externalJob.skills,
+          salaryRange: externalJob.salaryRange,
+          datePosted:  externalJob.datePosted,
+          isExternal:  true,
+          source:      (externalJob as any).source,
+          employer: {
+            userProfile: {
+              companyName: (externalJob as any).company,
+              companyLogo: (externalJob as any).companyLogo ?? "",
+            },
+          },
+        };
+      }
+      return null;
+    })
+  );
+
+  const validJobs = results.filter(Boolean);
+  return res.status(200).json(new ApiResponse(200, validJobs, "Saved jobs fetched successfully"));
 });
 
 export const removeSavedJob = asyncHandler(async (req: Request, res: Response) => {
@@ -372,16 +453,15 @@ export const removeSavedJob = asyncHandler(async (req: Request, res: Response) =
   const jobId = req.params.id;
   if (role !== "jobSeeker") throw new ApiError(403, "Only job seekers can remove saved jobs.");
 
-  const user = await User.findById(_id);
-  if (!user) throw new ApiError(404, "User not found");
+  if (!mongoose.isValidObjectId(jobId)) throw new ApiError(400, "Invalid job ID");
 
-  const profile = user.userProfile as IJobSeekerProfile;
-  const index = (profile.savedJobs ?? []).findIndex((id) => id.toString() === jobId);
-  if (index === -1) throw new ApiError(400, "Job is not saved");
+  const result = await User.findByIdAndUpdate(
+    _id as any,
+    { $pull: { "userProfile.savedJobs": new mongoose.Types.ObjectId(jobId) } } as any,
+    { new: true }
+  );
 
-  profile.savedJobs!.splice(index, 1);
-  user.markModified("userProfile.savedJobs");
-  await user.save();
+  if (!result) throw new ApiError(404, "User not found");
 
   return res.status(200).json(new ApiResponse(200, {}, "Job removed from saved jobs"));
 });
@@ -413,8 +493,8 @@ export const getMatchScore = asyncHandler(async (req: Request, res: Response) =>
   if (!jobData) throw new ApiError(404, "Job not found");
 
   const result = await generateMatchScore(
-    user.userProfile as Parameters<typeof generateMatchScore>[0],
-    jobData as Parameters<typeof generateMatchScore>[1]
+    user.userProfile as any,
+    jobData as any
   );
   if (!result) throw new ApiError(500, "Failed to generate match score.");
 

@@ -1,275 +1,160 @@
-import React, { useEffect, useState } from "react";
-import SubmissionButton from "../Common/Buttons/SubmissionButton";
-import InputField from "../Common/FormComponents/InputField";
-import { externalApiServices } from "../../services/externalApiServices";
+import React, { useState, useEffect, useCallback } from "react";
 import { userService } from "../../services/userService";
-import { useSelector } from "react-redux";
+import InputField from "../Common/FormComponents/InputField";
+import { Calendar, GraduationCap, X } from "lucide-react";
+import SubmissionButton from "../Common/Buttons/SubmissionButton";
+import { toast } from "react-hot-toast";
 import useUpdateUserData from "../../hooks/useUpdateUserData";
+import { useSelector } from "react-redux";
 
-function EducationForm({
-  setShowAddEducation,
-  educationFormData,
-  setEducationFormData,
-}) {
-  const { userData } = useSelector((store) => store.auth);
-  const updateUser = useUpdateUserData();
+function EducationForm({ setShowAddEducation, educationFormData, setEducationFormData }) {
+  const { userData } = useSelector((s) => s.auth);
+  const updateUserData = useUpdateUserData();
 
-  const initialFormData = {
+  const [form, setForm] = useState({
     institution: "",
-    start: "",
-    end: "",
     degree: "",
-    major: "",
-  };
+    fieldOfStudy: "",
+    startDate: "",
+    endDate: "",
+    currentlyStudying: false,
+    description: "",
+    ...educationFormData,
+  });
 
-  const [searchTerm, setSearchTerm] = useState("");
-  const [data, setData] = useState([]);
-  const [isSearching, setIsSearching] = useState(false);
-  const [formData, setFormData] = useState(initialFormData);
-  const [showDropdown, setShowDropdown] = useState(true);
-  const [saving, setSaving] = useState(null);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (educationFormData) {
-      updateFormData(educationFormData);
-    }
+    if (educationFormData) setForm({ ...form, ...educationFormData });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [educationFormData]);
 
-  const updateFormData = (data) => {
-    const { institution, degree, fieldOfStudy, startYear, endYear } = data;
-
-    setFormData({
-      institution: institution,
-      start: startYear,
-      end: endYear,
-      degree: degree,
-      major: fieldOfStudy,
-    });
-  };
-
-  const handleDropdown = (item) => {
-    handleInstituteInput(item);
-    setShowDropdown(!showDropdown);
-  };
-
-  const handleInputChange = (e) => {
-    const { name, value } = e.target;
-    setFormData({ ...formData, [name]: value });
-  };
-
-  const handleInstituteInput = (institution) => {
-    const { name } = institution;
-    setFormData({
-      ...formData,
-      institution: name,
-    });
-  };
-  useEffect(() => {
-    if (isSearching) {
-      const timeoutId = setTimeout(async () => {
-        if (searchTerm) {
-          const data = await externalApiServices.searchUniversities(searchTerm);
-          setData(data);
-        } else {
-          setData([]);
-        }
-      }, 300);
-
-      return () => clearTimeout(timeoutId);
-    }
-  }, [searchTerm, isSearching]);
-
-  const handleSearch = (event) => {
-    setSearchTerm(event.target.value);
-    setFormData({
-      ...formData,
-      institution: event.target.value,
-    });
-    setIsSearching(true);
-  };
+  const handleChange = useCallback((e) => {
+    const { name, value, type, checked } = e.target;
+    setForm((prev) => ({
+      ...prev,
+      [name]: type === "checkbox" ? checked : value,
+    }));
+  }, []);
 
   const handleCancel = () => {
     setShowAddEducation(false);
-    setEducationFormData(initialFormData);
+    setEducationFormData(null);
   };
 
-  const handleFormSubmit = async (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setSaving(true);
-    const { userProfile } = userData;
-    let update = null;
-
-    if (educationFormData) {
-      update = updateExistingEducation(userProfile);
-    } else {
-      update = addNewEducation(userProfile);
-    }
-
     try {
-      const res = await userService.updateUserProfile(update);
-      setSaving(false);
-      if (res.statusCode === 200) {
-        updateUser();
-        setShowAddEducation(false);
-        setEducationFormData(initialFormData);
-      }
-    } catch (error) {
-      console.log(error);
-      setSaving(false);
-    }
-  };
-
-  const updateExistingEducation = (userProfile) => {
-    const educationCopy = [...userProfile.education];
-    const indexToUpdate = educationCopy.findIndex(
-      (education) =>
-        education.degree === educationFormData.degree &&
-        education.institution === educationFormData.institution
-    );
-
-    if (indexToUpdate !== -1) {
-      educationCopy[indexToUpdate] = {
-        institution: formData.institution,
-        degree: formData.degree,
-        fieldOfStudy: formData.major,
-        startYear: formData.start,
-        endYear: formData.end,
+      const newEntry = {
+        institution: form.institution,
+        degree: form.degree,
+        fieldOfStudy: form.fieldOfStudy,
+        startDate: form.startDate,
+        endDate: form.currentlyStudying ? null : form.endDate,
+        currentlyStudying: form.currentlyStudying,
+        description: form.description,
       };
+
+      const existing = userData?.userProfile?.education ?? [];
+      const updated = educationFormData
+        ? existing.map((item) => (item.id === educationFormData.id ? newEntry : item))
+        : [...existing, newEntry];
+
+      const res = await userService.updateUserProfile({ education: updated });
+      if (res?.statusCode === 200 || res?.data) {
+        await updateUserData();
+        toast.success("Education saved! 🎓");
+        setShowAddEducation(false);
+        setEducationFormData(null);
+      }
+    } catch (err) {
+      toast.error(err?.message || "Failed to save education");
+    } finally {
+      setSaving(false);
     }
-
-    return { education: educationCopy };
   };
 
-  const addNewEducation = (userProfile) => {
-    const updatedEducation = [
-      ...userProfile.education,
-      {
-        institution: formData.institution,
-        degree: formData.degree,
-        fieldOfStudy: formData.major,
-        startYear: formData.start,
-        endYear: formData.end,
-      },
-    ];
-
-    return { education: updatedEducation };
-  };
   return (
-    <div className="bg-gray-100 p-5">
-      <form className="flex flex-col gap-2.5" onSubmit={handleFormSubmit}>
-        <div>
-          <div className={showDropdown ? "" : "hidden"}>
-            <InputField
-              label="Education"
-              id="name"
-              name="institution"
-              value={formData.institution}
-              onChange={handleSearch}
-              isRequired={true}
-              placeholder="College/University"
+    <form onSubmit={handleSubmit} className="gaming-card" style={{ padding: 16, marginBottom: 12 }}>
+      <InputField
+        label="Institution"
+        id="institution"
+        name="institution"
+        value={form.institution}
+        onChange={handleChange}
+        placeholder="University of Example"
+        isRequired
+      />
+      <InputField
+        label="Degree"
+        id="degree"
+        name="degree"
+        value={form.degree}
+        onChange={handleChange}
+        placeholder="Bachelor of Science"
+        isRequired
+      />
+      <InputField
+        label="Field of Study"
+        id="fieldOfStudy"
+        name="fieldOfStudy"
+        value={form.fieldOfStudy}
+        onChange={handleChange}
+        placeholder="Computer Science"
+      />
+      <div className="profile-field">
+        <label className="profile-label">
+          <Calendar size={13} style={{ color: "#818cf8" }} /> Period
+        </label>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+          <input
+            type="date"
+            name="startDate"
+            value={form.startDate}
+            onChange={handleChange}
+            className="profile-input"
+            required
+          />
+          {form.currentlyStudying ? (
+            <input type="text" disabled placeholder="Present" className="profile-input" />
+          ) : (
+            <input
+              type="date"
+              name="endDate"
+              value={form.endDate}
+              onChange={handleChange}
+              className="profile-input"
             />
-            <ul className="list-none p-0 m-0 scrollable-list">
-              {searchTerm && data.length > 0
-                ? data.slice(0, 5).map((item, index) => (
-                    <li
-                      key={index}
-                      className="flex items-center my-1 p-2 bg-white rounded-md shadow-sm border hover:cursor-pointer"
-                      onClick={() => handleDropdown(item)}
-                    >
-                      <div className="flex flex-col ">
-                        <span className="font-semibold">{`${item?.name}, ${
-                          item["state-province"]
-                            ? `${item["state-province"]},  ${item?.alpha_two_code}`
-                            : item?.alpha_two_code
-                        }`}</span>
-                        <span className="text-sm text-gray-500">
-                          {`https://${item.domains ? item.domains[0] : ""}`}
-                        </span>
-                      </div>
-                    </li>
-                  ))
-                : searchTerm && (
-                    <li
-                      className="flex items-center my-2 p-2 bg-white rounded-md shadow-sm border border-black hover:cursor-pointer"
-                      onClick={() => handleDropdown({ name: searchTerm })}
-                    >
-                      No results found for "{searchTerm}". Create "{searchTerm}
-                      ".
-                    </li>
-                  )}
-            </ul>
-          </div>
-          <div className={!showDropdown ? "" : "hidden"}>
-            <label className="font-medium flex gap-2">
-              Education
-              <span className="text-gray-500">*</span>
-            </label>
-            <div className="my-2 px-2.5 py-2.5 bg-white border rounded-md flex justify-between items-center">
-              <span>{formData.institution}</span>
-              <i
-                className="fa-solid fa-x text-gray-400 hover:cursor-pointer mr-3 text-xs"
-                onClick={() => handleDropdown({ name: "" })}
-              ></i>
-            </div>
-          </div>
+          )}
         </div>
-        <div>
-          <InputField
-            label="Start Date (Month/Year)"
-            id="start"
-            name="start"
-            type="month"
-            value={formData.start}
-            onChange={handleInputChange}
-            isRequired={true}
+        <label style={{ display: "flex", alignItems: "center", gap: 4, fontSize: "0.78rem", color: "var(--text-muted)" }}>
+          <input
+            type="checkbox"
+            name="currentlyStudying"
+            checked={form.currentlyStudying}
+            onChange={handleChange}
           />
-        </div>
-        <div>
-          <InputField
-            label="End Date (Month/Year)"
-            id="end"
-            name="end"
-            type="month"
-            value={formData.end}
-            onChange={handleInputChange}
-            isRequired={true}
-          />
-        </div>
-        <div>
-          <InputField
-            label="Degree"
-            id="degree"
-            value={formData.degree}
-            onChange={handleInputChange}
-            isRequired={false}
-            placeholder="Enter degree"
-          />
-          <InputField
-            label="Major"
-            id="major"
-            value={formData.major}
-            onChange={handleInputChange}
-            isRequired={false}
-            placeholder="Enter major"
-          />
-        </div>
-
-        <div className="flex gap-6 my-4 justify-end">
-          <SubmissionButton
-            type="button"
-            onClick={handleCancel}
-            color="white"
-            label="Cancel"
-          />
-          <SubmissionButton
-            type="submit"
-            onClick={handleFormSubmit}
-            color="black"
-            label={saving ? "Saving.." : "Save"}
-          />
-        </div>
-      </form>
-    </div>
+          I am currently studying here
+        </label>
+      </div>
+      <div className="profile-field">
+        <label htmlFor="description" className="profile-label">Description / Highlights</label>
+        <textarea
+          id="description"
+          name="description"
+          rows={3}
+          value={form.description}
+          onChange={handleChange}
+          placeholder="Dean's list, research project…"
+          className="profile-textarea"
+        />
+      </div>
+      <div style={{ display: "flex", justifyContent: "flex-end", gap: 12, marginTop: 8 }}>
+        <SubmissionButton type="button" onClick={handleCancel} variant="secondary" label="Cancel" />
+        <SubmissionButton type="submit" variant="primary" label={saving ? "Saving…" : "Save"} loading={saving} disabled={saving} />
+      </div>
+    </form>
   );
 }
 

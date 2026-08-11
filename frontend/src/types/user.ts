@@ -43,6 +43,7 @@ export interface Address {
 // ── Job Seeker profile ────────────────────────────────────────────────────────
 export interface JobSeekerProfile {
   name?: string;
+  primaryRole?: string;
   bio?: string;
   location?: string;
   address?: Address;

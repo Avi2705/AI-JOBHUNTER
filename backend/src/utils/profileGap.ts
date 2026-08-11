@@ -1,7 +1,7 @@
 import { GoogleGenAI } from "@google/genai";
 import { logger } from "./logger.js";
 
-const MODEL = "gemini-1.5-flash";
+const MODEL = "gemini-3-flash-preview";
 
 function getAI(): GoogleGenAI {
   const key = process.env.GEMINI_API_KEY;

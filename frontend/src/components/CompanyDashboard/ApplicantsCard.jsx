@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { companyService } from "../../services/companyService";
+import { getProfilePictureUrl, getResumeUrl } from "../../utils/imageUtils";
 
 const DEFAULT_AVATAR = "https://upload.wikimedia.org/wikipedia/commons/2/2c/Default_pfp.svg";
 const DEFAULT_LOGO   = "https://photos.wellfound.com/startups/i/267839-22e9550a168c9834c67a3e55e2577688-medium_jpg.jpg?buster=1677467708";
@@ -63,7 +64,7 @@ export default function ApplicantsCard({ isShortlisted, data, fetchApplications 
         <div className="flex items-center gap-4">
           <div className="avatar">
             <div className="w-14 h-14 rounded-full ring ring-primary ring-offset-1 overflow-hidden">
-              <img src={profilePicture || DEFAULT_AVATAR} alt={name}
+              <img src={getProfilePictureUrl(profilePicture)} alt={name}
                 onError={(e) => { e.currentTarget.src = DEFAULT_AVATAR; }} />
             </div>
           </div>
@@ -90,7 +91,7 @@ export default function ApplicantsCard({ isShortlisted, data, fetchApplications 
             </a>
           )}
           {resume && (
-            <a href={resume} target="_blank" rel="noopener noreferrer"
+            <a href={getResumeUrl(resume)} target="_blank" rel="noopener noreferrer"
               className="flex items-center gap-1.5 btn btn-xs bg-emerald-600 text-white border-0 hover:bg-emerald-700">
               <i className="fa-solid fa-file-lines text-xs" /> Resume
             </a>

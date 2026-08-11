@@ -1,37 +1,42 @@
 import React from "react";
 
-function InputField({
-  label,
-  id,
-  type = "text",
-  value,
-  onChange,
-  isRequired,
-  icon,
-  placeholder,
-  className,
-  description,
-}) {
+function InputField(props = {}) {
+  const {
+    label,
+    id,
+    name,
+    type = "text",
+    value,
+    onChange,
+    isRequired = false,
+    icon = null,
+    placeholder = "",
+    className = "",
+    description = "",
+  } = props;
+  // `name` falls back to `id` if not explicitly provided
+  const fieldName = name ?? id;
+
   return (
-    <div className={`${className}`}>
-      <label htmlFor={id} className="font-medium flex gap-2">
-        {icon && <span>{icon}</span>}
+    <div className={`profile-field ${className ?? ""}`}>
+      <label htmlFor={id} className="profile-label">
+        {icon && <span className="profile-label-icon">{icon}</span>}
         <span>
           {label}
-          {isRequired && <span className="text-gray-500">*</span>}
+          {isRequired && <span className="text-red-400 ml-0.5">*</span>}
         </span>
       </label>
       {description && (
-        <span className="text-gray-500 text-sm ml-1.5 ">{description}</span>
+        <span className="text-slate-400 text-xs mt-0.5">{description}</span>
       )}
       <input
         type={type}
         id={id}
-        name={id}
-        value={value}
+        name={fieldName}
+        value={value ?? ""}
         onChange={onChange}
         placeholder={placeholder}
-        className="w-full p-2 rounded-sm border border-gray-400 my-2 focus:outline-none focus:ring-1 focus:ring-gray-200"
+        className="profile-input"
         required={isRequired}
       />
     </div>

@@ -2,6 +2,22 @@ import axios from "axios";
 import type { RawJob } from "./remoteok.connector.js";
 import type { ISalaryRange } from "../models/externalJob.model.js";
 
+/** Fetch full description from Reed's job detail endpoint */
+const fetchReedJobDetail = async (
+  jobId: number,
+  apiKey: string
+): Promise<string> => {
+  try {
+    const res = await axios.get<Record<string, unknown>>(
+      `https://www.reed.co.uk/api/1.0/jobs/${jobId}`,
+      { auth: { username: apiKey, password: "" }, timeout: 10000 }
+    );
+    return (res.data?.jobDescription as string) || "";
+  } catch {
+    return "";
+  }
+};
+
 export const fetchReedJobs = async (): Promise<RawJob[]> => {
   const apiKey = process.env.REED_API_KEY;
   if (!apiKey) { console.warn("⚠️  Reed: REED_API_KEY not set — skipping."); return []; }
@@ -18,10 +34,36 @@ export const fetchReedJobs = async (): Promise<RawJob[]> => {
       }
     );
 
-    for (const job of (response.data?.results ?? [])) {
+    // Fetch full descriptions in parallel (batched to avoid rate limits)
+    const results = response.data?.results ?? [];
+    const BATCH = 5;
+    const withDescriptions: Array<{ job: Record<string, unknown>; fullDesc: string }> = [];
+
+    for (let i = 0; i < results.length; i += BATCH) {
+      const batch = results.slice(i, i + BATCH);
+      const descriptions = await Promise.all(
+        batch.map((job) => fetchReedJobDetail(job["jobId"] as number, apiKey))
+      );
+      batch.forEach((job, idx) => {
+        withDescriptions.push({ job, fullDesc: descriptions[idx] });
+      });
+      // Small delay between batches to be polite to the API
+      if (i + BATCH < results.length) {
+        await new Promise((r) => setTimeout(r, 300));
+      }
+    }
+
+    for (const { job, fullDesc } of withDescriptions) {
       const isRemote =
         (job["locationName"] as string)?.toLowerCase().includes("remote") ||
         (job["jobTitle"]     as string)?.toLowerCase().includes("remote");
+
+      // Prefer the full description; fall back to the truncated summary
+      const description =
+        fullDesc ||
+        (job["jobDescription"] as string) ||
+        (job["summary"]        as string) ||
+        "";
 
       allJobs.push({
         source: "reed", sourceJobId: String(job["jobId"]),
@@ -29,7 +71,7 @@ export const fetchReedJobs = async (): Promise<RawJob[]> => {
         title:       (job["jobTitle"]    as string) || "Untitled",
         company:     (job["employerName"] as string) || "Unknown",
         companyLogo: "",
-        description: (job["jobDescription"] as string) || (job["summary"] as string) || "",
+        description,
         location:    (job["locationName"] as string) || "UK",
         type:        "Full-time",
         workMode:    isRemote ? "Remote" : "Onsite",

@@ -1,255 +1,400 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import Searchbar from "./Searchbar";
-import SideBarFilter from "./SideBarFilter";
-import JobCard from "./JobCard";
+import { useSelector } from "react-redux";
+import {
+  Search, X, ChevronLeft, ChevronRight,
+  SlidersHorizontal, AlertCircle, RefreshCw, MapPin,
+} from "lucide-react";
+import JobCard from "../job-seeker/JobCard";
+import { JobCardSkeleton } from "../job-seeker/Skeleton";
+import EmptyState from "../job-seeker/EmptyState";
+import FilterPopover, { countActiveFilters, activeFilterChips } from "./FilterPopover";
 import { contentService } from "../../services/contentService";
+import { userService } from "../../services/userService";
+import { toast } from "react-hot-toast";
 
-const SKELETON = Array(6).fill(null);
-const LIMIT = 12;
+const LIMIT     = 12;
+const SKELETONS = Array(8).fill(null);
 
-function JobCardSkeleton() {
-  return (
-    <div className="bg-white border border-base-200 rounded-2xl p-5 animate-pulse">
-      <div className="flex gap-4">
-        <div className="w-12 h-12 bg-base-300 rounded-xl shrink-0" />
-        <div className="flex-1 space-y-2">
-          <div className="h-4 bg-base-300 rounded w-2/3" />
-          <div className="h-3 bg-base-300 rounded w-1/3" />
-        </div>
-      </div>
-      <div className="flex gap-2 mt-3">
-        <div className="h-6 w-20 bg-base-300 rounded-lg" />
-        <div className="h-6 w-16 bg-base-300 rounded-lg" />
-      </div>
-      <div className="h-3 bg-base-300 rounded w-1/2 mt-3" />
-    </div>
-  );
+const INITIAL_FILTERS = {
+  search: "",
+  location: "",
+  datePosted: "",
+  jobTypes: [],
+  experience: 30,
+  salaryRange: { from: 0, to: 10_000_000_000 },
+  workMode: [],
+};
+
+// ── smart pagination range ─────────────────────────────────────────────────
+function pageRange(current, total) {
+  const delta = 2;
+  const range = [];
+  const left  = Math.max(2, current - delta);
+  const right = Math.min(total - 1, current + delta);
+  range.push(1);
+  if (left > 2) range.push("...");
+  for (let i = left; i <= right; i++) range.push(i);
+  if (right < total - 1) range.push("...");
+  if (total > 1) range.push(total);
+  return range;
 }
 
 export default function MainJobSection() {
   const navigate       = useNavigate();
   const [searchParams] = useSearchParams();
+  const { userData }   = useSelector((s) => s.auth);
 
-  // ── State ──────────────────────────────────────────────────────────────────
   const [filters, setFilters] = useState({
-    datePosted:  "",
-    jobTypes:    [],
-    experience:  30,
-    salaryRange: { from: 0, to: 10_000_000_000 },
-    workMode:    [],
+    ...INITIAL_FILTERS,
+    search:   searchParams.get("search")   || "",
+    location: searchParams.get("location") || "",
   });
-  const [search,           setSearch]           = useState(searchParams.get("search")   || "");
-  const [selectedLocation, setSelectedLocation] = useState(searchParams.get("location") || "");
-  const [jobs,    setJobs]    = useState([]);
-  const [total,   setTotal]   = useState(0);
-  const [loading, setLoading] = useState(false);
-  const [page,    setPage]    = useState(1);
-  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [searchInput,   setSearchInput]   = useState(filters.search);
+  const [locationInput, setLocationInput] = useState(filters.location);
+  const [jobs,          setJobs]          = useState([]);
+  const [savedJobIds,   setSavedJobIds]   = useState([]);
+  const [total,         setTotal]         = useState(0);
+  const [page,          setPage]          = useState(1);
+  const [loading,       setLoading]       = useState(false);
+  const [error,         setError]         = useState("");
+  const [filterOpen,    setFilterOpen]    = useState(false);
 
-  // ── FIX H-6: single debounced effect ──────────────────────────────────────
-  // Previously there were TWO useEffects:
-  //   1) one that reset page to 1 on filter/search change
-  //   2) one that called fetchJobs on filters/search/page change
-  // When filters changed, both fired in the same render cycle, causing
-  // fetchJobs to run TWICE — once with old page, once with page=1.
-  //
-  // Fix: collapse into ONE effect. Track whether filters/search changed
-  // using a ref so we can reset page atomically before fetching.
+  const prevQueryRef    = useRef("");
+  const isFirstRender   = useRef(true);
+  const filterButtonRef = useRef(null);
 
-  const isFirstRender = useRef(true);
-  const prevQueryKey  = useRef("");
+  /* ── sync saved job IDs ─────────────────────────────────────────────────── */
+  useEffect(() => {
+    if (userData?.userProfile?.savedJobs) {
+      const ids = userData.userProfile.savedJobs.map((id) =>
+        typeof id === "object" ? id._id || id.id : String(id)
+      );
+      setSavedJobIds(ids);
+    }
+  }, [userData]);
 
-  const fetchJobs = useCallback(
-    async (currentPage) => {
-      setLoading(true);
-      try {
-        const res = await contentService.getJobs({
-          ...filters,
-          search,
-          location: selectedLocation,
-          page:     currentPage,
-          limit:    LIMIT,
-        });
-        const data = res?.data || res;
-        setJobs(data?.jobs  || []);
-        setTotal(data?.total || 0);
-      } catch {
-        setJobs([]);
-        setTotal(0);
-      } finally {
-        setLoading(false);
-      }
-    },
-    [filters, search, selectedLocation]
-  );
+  /* ── fetch jobs ─────────────────────────────────────────────────────────── */
+  const fetchJobs = useCallback(async (currentPage) => {
+    setLoading(true);
+    setError("");
+    try {
+      const res  = await contentService.getJobs({ ...filters, page: currentPage, limit: LIMIT });
+      const data = res?.data || res;
+      setJobs(data?.jobs   || []);
+      setTotal(data?.total || 0);
+    } catch {
+      setError("We couldn't load these jobs. Please try again.");
+      setJobs([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [filters]);
 
   useEffect(() => {
-    // Build a key representing the current query (excluding page)
-    const queryKey = JSON.stringify({ filters, search, selectedLocation });
-    const queryChanged = queryKey !== prevQueryKey.current;
-
-    // On the very first render, or when query params change → reset to page 1
+    const queryKey = JSON.stringify(filters);
+    const changed  = queryKey !== prevQueryRef.current;
     let targetPage = page;
-    if (isFirstRender.current || queryChanged) {
+    if (isFirstRender.current || changed) {
       targetPage = 1;
       setPage(1);
-      prevQueryKey.current = queryKey;
+      prevQueryRef.current  = queryKey;
       isFirstRender.current = false;
     }
+    const t = setTimeout(() => fetchJobs(targetPage), 300);
+    return () => clearTimeout(t);
+  }, [filters, page, fetchJobs]);
 
-    const timer = setTimeout(() => fetchJobs(targetPage), 300);
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filters, search, selectedLocation, page]);
-
-  const totalPages = Math.ceil(total / LIMIT);
-
-  // ── Pagination helper ──────────────────────────────────────────────────────
-  const getPageNumbers = () => {
-    const pages = [];
-    const range = 2; // pages around current
-    for (let i = 1; i <= totalPages; i++) {
-      if (i === 1 || i === totalPages || (i >= page - range && i <= page + range)) {
-        pages.push(i);
-      }
-    }
-    return pages;
+  /* ── handlers ───────────────────────────────────────────────────────────── */
+  const handleSearch = (e) => {
+    e.preventDefault();
+    setFilters((p) => ({ ...p, search: searchInput, location: locationInput }));
   };
 
+  const handleToggleSave = async (jobId) => {
+    if (!userData) {
+      navigate("/login", { state: { from: window.location } });
+      return;
+    }
+    const isSaved = savedJobIds.includes(jobId);
+    try {
+      if (isSaved) {
+        await userService.removeSavedJob(jobId);
+        setSavedJobIds((prev) => prev.filter((id) => id !== jobId));
+        toast.success("Job removed from saved list.");
+      } else {
+        await userService.saveJob(jobId);
+        setSavedJobIds((prev) => [...prev, jobId]);
+        toast.success("Job saved!");
+      }
+    } catch (err) {
+      toast.error(err?.message || "Could not update saved job.");
+    }
+  };
+
+  const clearAllFilters = () => {
+    setFilters(INITIAL_FILTERS);
+    setSearchInput("");
+    setLocationInput("");
+  };
+
+  const removeChip = (chip) => {
+    setFilters((p) => {
+      const next = { ...p };
+      if (chip.key.startsWith("type-"))  next.jobTypes  = p.jobTypes.filter((t) => `type-${t}` !== chip.key);
+      if (chip.key.startsWith("mode-"))  next.workMode  = p.workMode.filter((m) => `mode-${m}` !== chip.key);
+      if (chip.key === "date")           next.datePosted = "";
+      if (chip.key === "exp")            next.experience = 30;
+      if (chip.key === "salary")         next.salaryRange = { from: 0, to: 10_000_000_000 };
+      return next;
+    });
+  };
+
+  /* ── derived ─────────────────────────────────────────────────────────────── */
+  const totalPages  = Math.ceil(total / LIMIT);
+  const filterCount = countActiveFilters(filters);
+  const chips       = activeFilterChips(filters);
+
   return (
-    <div className="max-w-7xl mx-auto px-4 py-6 mt-16">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-14">
 
-      {/* Mobile filter toggle */}
-      <div className="flex items-center justify-between mb-4 lg:hidden">
-        <p className="text-sm text-gray-500">
-          <span className="font-semibold text-gray-800">{total}</span> jobs found
-        </p>
-        <button
-          onClick={() => setMobileFiltersOpen((p) => !p)}
-          className="btn btn-outline btn-sm gap-2"
-        >
-          <i className="fa-solid fa-sliders" /> Filters
-        </button>
-      </div>
-
-      {/* Mobile drawer */}
-      {mobileFiltersOpen && (
-        <div className="fixed inset-0 z-40 flex lg:hidden">
-          <div
-            className="absolute inset-0 bg-black/40"
-            onClick={() => setMobileFiltersOpen(false)}
+      {/* ── SEARCH + FILTER ROW ────────────────────────────────────────────── */}
+      <form
+        onSubmit={handleSearch}
+        role="search"
+        className="flex gap-2 mb-4 items-stretch"
+      >
+        {/* Job keyword input */}
+        <div className="flex items-center gap-2.5 flex-1 px-3.5 rounded-xl border border-white/8 bg-[#0d0d24] hover:border-indigo-500/30 focus-within:border-indigo-500/50 focus-within:bg-indigo-500/4 transition-all h-11 min-w-[160px]">
+          <Search size={15} className="text-[#5a5a80] shrink-0" />
+          <input
+            type="text"
+            placeholder="Job title, skill or company"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            className="flex-1 bg-transparent text-[#f0f0ff] text-sm outline-none placeholder-[#5a5a80] min-w-0 h-full"
+            aria-label="Search jobs"
           />
-          <div className="relative bg-white w-80 h-full overflow-y-auto p-4 shadow-xl">
-            <div className="flex justify-between items-center mb-4">
-              <span className="font-semibold">Filters</span>
-              <button
-                onClick={() => setMobileFiltersOpen(false)}
-                aria-label="Close filters"
-              >
-                <i className="fa-solid fa-xmark text-lg" />
-              </button>
-            </div>
-            <SideBarFilter filters={filters} setFilters={setFilters} />
-          </div>
+          {searchInput && (
+            <button
+              type="button"
+              onClick={() => setSearchInput("")}
+              aria-label="Clear search"
+              className="text-[#5a5a80] hover:text-[#e0e7ff] transition-colors"
+            >
+              <X size={14} />
+            </button>
+          )}
+        </div>
+
+        {/* Location input */}
+        <div className="flex items-center gap-2.5 flex-1 max-w-[220px] px-3.5 rounded-xl border border-white/8 bg-[#0d0d24] hover:border-indigo-500/30 focus-within:border-indigo-500/50 focus-within:bg-indigo-500/4 transition-all h-11 hidden sm:flex">
+          <MapPin size={15} className="text-[#5a5a80] shrink-0" />
+          <input
+            type="text"
+            placeholder="City or location"
+            value={locationInput}
+            onChange={(e) => setLocationInput(e.target.value)}
+            className="flex-1 bg-transparent text-[#f0f0ff] text-sm outline-none placeholder-[#5a5a80] min-w-0 h-full"
+            aria-label="Search location"
+          />
+          {locationInput && (
+            <button
+              type="button"
+              onClick={() => setLocationInput("")}
+              aria-label="Clear location"
+              className="text-[#5a5a80] hover:text-[#e0e7ff] transition-colors"
+            >
+              <X size={14} />
+            </button>
+          )}
+        </div>
+
+        {/* Search button */}
+        <button
+          type="submit"
+          className="h-11 px-5 flex items-center justify-center gap-2 text-sm font-semibold text-white rounded-xl shrink-0"
+          style={{ background: "linear-gradient(135deg, var(--indigo), var(--violet))" }}
+        >
+          <Search size={14} strokeWidth={2.5} />
+          <span className="hidden sm:inline">Search</span>
+        </button>
+
+        {/* Filter button — same height */}
+        <div className="relative shrink-0" ref={filterButtonRef}>
+          <button
+            type="button"
+            onClick={() => setFilterOpen((p) => !p)}
+            aria-expanded={filterOpen}
+            aria-haspopup="dialog"
+            className={`h-11 flex items-center gap-2 px-4 rounded-xl border text-sm font-semibold transition-all ${
+              filterOpen || filterCount > 0
+                ? "bg-indigo-600/20 border-indigo-500/50 text-indigo-300"
+                : "bg-white/4 border-white/8 text-[#a0a0c8] hover:border-indigo-500/30 hover:text-[#e0e7ff]"
+            }`}
+          >
+            <SlidersHorizontal size={14} />
+            <span className="hidden sm:inline">Filters</span>
+            {filterCount > 0 && (
+              <span className="w-5 h-5 rounded-full bg-indigo-600 text-white text-[10px] font-bold flex items-center justify-center">
+                {filterCount}
+              </span>
+            )}
+          </button>
+
+          {filterOpen && (
+            <FilterPopover
+              filters={filters}
+              onApply={(draft) => setFilters((p) => ({ ...p, ...draft }))}
+              onClose={() => setFilterOpen(false)}
+            />
+          )}
+        </div>
+      </form>
+
+      {/* ── ACTIVE FILTER CHIPS ───────────────────────────────────────────── */}
+      {chips.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 mb-5">
+          <span className="text-xs text-[#5a5a80] font-medium">Active:</span>
+          {chips.map((chip) => (
+            <button
+              key={chip.key}
+              type="button"
+              onClick={() => removeChip(chip)}
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-500/12 border border-indigo-500/25 text-indigo-300 text-xs font-medium hover:bg-rose-500/15 hover:border-rose-500/30 hover:text-rose-300 transition-all"
+              aria-label={`Remove filter: ${chip.label}`}
+            >
+              {chip.label}
+              <X size={11} strokeWidth={2.5} />
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={clearAllFilters}
+            className="text-xs text-[#5a5a80] hover:text-rose-400 underline underline-offset-2 transition-colors ml-1"
+          >
+            Clear all
+          </button>
         </div>
       )}
 
-      <div className="flex gap-6">
-        {/* Sidebar — desktop */}
-        <div className="hidden lg:block w-72 shrink-0">
-          <div className="sticky top-20">
-            <SideBarFilter filters={filters} setFilters={setFilters} />
-          </div>
-        </div>
-
-        {/* Main content */}
-        <div className="flex-1 min-w-0">
-          <Searchbar
-            search={search}
-            setSearch={setSearch}
-            setSelectedLocation={setSelectedLocation}
-          />
-
-          {/* Result count */}
-          <div className="flex items-center justify-between mb-4">
-            <p className="text-sm text-gray-500 hidden lg:block">
-              Showing{" "}
-              <span className="font-semibold text-gray-800">{jobs.length}</span>{" "}
-              of{" "}
-              <span className="font-semibold text-gray-800">{total}</span> jobs
-            </p>
-          </div>
-
-          {/* Job grid */}
+      {/* ── RESULTS COUNT ─────────────────────────────────────────────────── */}
+      <div className="flex items-center justify-between mb-5">
+        <p className="text-sm text-[#a0a0c8]">
           {loading ? (
-            <div className="grid grid-cols-1 gap-4">
-              {SKELETON.map((_, i) => <JobCardSkeleton key={i} />)}
-            </div>
-          ) : jobs.length > 0 ? (
-            <div className="grid grid-cols-1 gap-4">
-              {jobs.map((job) => (
-                <JobCard
-                  key={job._id}
-                  job={job}
-                  redirectToDetail={(id) => navigate(`/job/${id}`)}
-                />
-              ))}
-            </div>
-          ) : (
-            <div className="flex flex-col items-center justify-center py-20 text-center">
-              <div className="w-16 h-16 bg-base-200 rounded-full flex items-center justify-center mb-4">
-                <i className="fa-solid fa-magnifying-glass text-gray-400 text-2xl" />
-              </div>
-              <p className="font-semibold text-gray-700 text-lg">No jobs found</p>
-              <p className="text-gray-400 text-sm mt-1">
-                Try adjusting your filters or search terms
-              </p>
-            </div>
+            <span className="text-[#5a5a80]">Searching…</span>
+          ) : error ? null : (
+            <>
+              <span className="font-bold text-[#f0f0ff]">{total.toLocaleString()}</span>
+              {" "}job{total !== 1 ? "s" : ""} found
+              {filters.search && (
+                <span className="text-[#5a5a80]"> for "{filters.search}"</span>
+              )}
+            </>
           )}
-
-          {/* Pagination */}
-          {totalPages > 1 && (
-            <div className="flex justify-center gap-2 mt-8 flex-wrap">
-              <button
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page === 1}
-                className="btn btn-outline btn-sm"
-                aria-label="Previous page"
-              >
-                <i className="fa-solid fa-chevron-left" />
-              </button>
-
-              {getPageNumbers().map((p, i, arr) => {
-                const prevP = arr[i - 1];
-                const showEllipsis = prevP !== undefined && p - prevP > 1;
-                return (
-                  <React.Fragment key={p}>
-                    {showEllipsis && (
-                      <span className="btn btn-outline btn-sm btn-disabled">…</span>
-                    )}
-                    <button
-                      onClick={() => setPage(p)}
-                      className={`btn btn-sm ${p === page ? "btn-primary text-white" : "btn-outline"}`}
-                    >
-                      {p}
-                    </button>
-                  </React.Fragment>
-                );
-              })}
-
-              <button
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                disabled={page === totalPages}
-                className="btn btn-outline btn-sm"
-                aria-label="Next page"
-              >
-                <i className="fa-solid fa-chevron-right" />
-              </button>
-            </div>
-          )}
-        </div>
+        </p>
       </div>
+
+      {/* ── LOADING SKELETONS ─────────────────────────────────────────────── */}
+      {loading && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {SKELETONS.map((_, i) => <JobCardSkeleton key={i} />)}
+        </div>
+      )}
+
+      {/* ── ERROR STATE ───────────────────────────────────────────────────── */}
+      {!loading && error && (
+        <div className="flex flex-col items-center justify-center py-20 text-center">
+          <div className="w-14 h-14 rounded-2xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center mb-4">
+            <AlertCircle size={24} className="text-rose-400" />
+          </div>
+          <h3 className="font-display font-bold text-[#f0f0ff] text-lg mb-2">
+            Unable to load jobs
+          </h3>
+          <p className="text-[#5a5a80] text-sm mb-6 max-w-sm">
+            Something went wrong while loading jobs. Please try again.
+          </p>
+          <button
+            onClick={() => fetchJobs(page)}
+            className="btn-neon inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm"
+          >
+            <RefreshCw size={14} />
+            Try Again
+          </button>
+        </div>
+      )}
+
+      {/* ── EMPTY STATE ───────────────────────────────────────────────────── */}
+      {!loading && !error && jobs.length === 0 && (
+        <EmptyState
+          icon={Search}
+          title="No matching jobs found"
+          description="Try adjusting your search keywords or clearing some filters."
+          actionText="Clear All Filters"
+          onActionClick={clearAllFilters}
+        />
+      )}
+
+      {/* ── JOB GRID ──────────────────────────────────────────────────────── */}
+      {!loading && !error && jobs.length > 0 && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {jobs.map((job) => (
+            <JobCard
+              key={job._id}
+              job={job}
+              isSaved={savedJobIds.includes(job._id)}
+              onToggleSave={handleToggleSave}
+            />
+          ))}
+        </div>
+      )}
+
+      {/* ── PAGINATION ────────────────────────────────────────────────────── */}
+      {totalPages > 1 && !loading && !error && (
+        <div className="flex items-center justify-center gap-1.5 mt-10" role="navigation" aria-label="Pagination">
+          {/* Prev */}
+          <button
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            disabled={page === 1}
+            aria-label="Previous page"
+            className="w-9 h-9 rounded-xl border border-white/8 bg-white/4 text-[#a0a0c8] hover:text-[#f0f0ff] hover:border-indigo-500/30 flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+          >
+            <ChevronLeft size={15} />
+          </button>
+
+          {pageRange(page, totalPages).map((p, i) =>
+            p === "..." ? (
+              <span key={`dots-${i}`} className="w-9 h-9 flex items-center justify-center text-[#5a5a80] text-sm">
+                …
+              </span>
+            ) : (
+              <button
+                key={p}
+                onClick={() => setPage(p)}
+                aria-label={`Page ${p}`}
+                aria-current={p === page ? "page" : undefined}
+                className={`w-9 h-9 rounded-xl text-sm font-semibold transition-all ${
+                  p === page
+                    ? "bg-indigo-600 text-white shadow-[0_0_16px_rgba(79,70,229,0.4)]"
+                    : "border border-white/8 bg-white/4 text-[#a0a0c8] hover:text-[#f0f0ff] hover:border-indigo-500/30"
+                }`}
+              >
+                {p}
+              </button>
+            )
+          )}
+
+          {/* Next */}
+          <button
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            disabled={page === totalPages}
+            aria-label="Next page"
+            className="w-9 h-9 rounded-xl border border-white/8 bg-white/4 text-[#a0a0c8] hover:text-[#f0f0ff] hover:border-indigo-500/30 flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+          >
+            <ChevronRight size={15} />
+          </button>
+        </div>
+      )}
     </div>
   );
 }

@@ -75,6 +75,8 @@ export interface IUser extends Document {
   email: string;
   role: "jobSeeker" | "employer" | "admin";
   refreshToken?: string;
+  resetPasswordToken?: string;
+  resetPasswordExpires?: Date;
   userProfile: IUserProfile;
   createdAt: Date;
   updatedAt: Date;
@@ -96,6 +98,8 @@ const userSchema = new Schema<IUser>(
       enum: ["jobSeeker", "employer", "admin"],
     },
     refreshToken: String,
+    resetPasswordToken: String,
+    resetPasswordExpires: Date,
     userProfile: { type: Schema.Types.Mixed },
   },
   { timestamps: true }
@@ -162,7 +166,7 @@ userSchema.methods.generateAccessToken = function (): string {
   return jwt.sign(
     { _id: this._id, email: this.email, username: this.username },
     process.env.ACCESS_TOKEN_SECRET as string,
-    { expiresIn: process.env.ACCESS_TOKEN_EXPIRY ?? "1d" }
+    { expiresIn: process.env.ACCESS_TOKEN_EXPIRY ?? "1d" } as any
   );
 };
 
@@ -170,7 +174,7 @@ userSchema.methods.generateRefreshToken = function (): string {
   return jwt.sign(
     { _id: this._id },
     process.env.REFRESH_TOKEN_SECRET as string,
-    { expiresIn: process.env.REFRESH_TOKEN_EXPIRY ?? "10d" }
+    { expiresIn: process.env.REFRESH_TOKEN_EXPIRY ?? "10d" } as any
   );
 };
 

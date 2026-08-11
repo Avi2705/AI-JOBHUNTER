@@ -1,14 +1,15 @@
 import React from "react";
 
-const RadioButton = ({
-  id,
-  name,
-  value,
-  checked,
-  onChange,
-  label,
-  className,
-}) => {
+const RadioButton = (props = {}) => {
+  const {
+    id,
+    name,
+    value,
+    checked,
+    onChange,
+    label,
+    className = "",
+  } = props;
   return (
     <label className="inline-flex items-center">
       <input

@@ -15,7 +15,7 @@ export default defineConfig({
           // React core — loaded once, cached forever
           "vendor-react": ["react", "react-dom", "react-router-dom"],
           // State management
-          "vendor-state": ["@reduxjs/toolkit", "react-redux", "@tanstack/react-query"],
+          "vendor-state": ["@reduxjs/toolkit", "react-redux"],
           // UI libraries
           "vendor-ui":    ["@headlessui/react", "@heroicons/react"],
           // Heavy editor — only loaded on job posting page
@@ -44,5 +44,17 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: true,
+    proxy: {
+      '/api': {
+        target: 'http://localhost:8500',
+        changeOrigin: true,
+        secure: false,
+      },
+      '/uploads': {
+        target: 'http://localhost:8500',
+        changeOrigin: true,
+        secure: false,
+      },
+    },
   },
 });

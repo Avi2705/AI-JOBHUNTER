@@ -34,6 +34,15 @@ export const loginSchema = z.object({
   password: z.string({ required_error: "Password is required" }).min(1, "Password is required"),
 });
 
+export const forgotPasswordSchema = z.object({
+  email: emailField,
+});
+
+export const resetPasswordSchema = z.object({
+  token: z.string({ required_error: "Reset token is required" }).min(1, "Reset token is required"),
+  newPassword: passwordField,
+});
+
 // ── Job schemas ────────────────────────────────────────────────────────────────
 export const postJobSchema = z.object({
   title: z.string({ required_error: "Title is required" }).trim().min(3, "Title must be at least 3 characters"),
@@ -73,15 +82,16 @@ export const postJobSchema = z.object({
 });
 
 // ── Profile update schema ─────────────────────────────────────────────────────
-// Uses .passthrough() instead of .strict() so the controller's own allowedUpdates
-// list handles field whitelisting — avoids breaking onboarding and edit profile flows.
-const optionalUrl = z.union([z.literal(""), z.string().url()]).optional();
+// ── Reusable: accept any string for social URLs — no strict URL validation ─────
+// Users enter partial URLs, handles, or plain text. The controller stores them as-is.
+const optionalUrl = z.string().optional();
 
 export const updateJobSeekerProfileSchema = z.object({
   name:              z.string().trim().min(2, "Name must be at least 2 characters").optional(),
   bio:               z.string().trim().max(500, "Bio must be under 500 characters").optional(),
   location:          z.string().trim().optional(),
   contactNumber:     z.string().trim().optional(),
+  dateOfBirth:       z.union([z.string().trim(), z.date()]).optional(),
   address:           z.object({ city: z.string().optional(), country: z.string().optional() }).optional(),
   primaryRole:       z.string().trim().optional(),
   // coerce string → number so select inputs ("1","2") pass through correctly
@@ -106,15 +116,21 @@ export const updateJobSeekerProfileSchema = z.object({
   workExperience: z.array(
     z.object({
       jobTitle:   z.string().trim().optional(),
-      company: z.object({
-        name:    z.string().trim().optional(),
-        logoUrl: optionalUrl,
-        // allow extra fields like domain from onboarding (stripped by controller)
-      }).passthrough().optional(),
-      startMonth:  z.string().optional(),
-      endMonth:    z.string().optional(),
+      role:       z.string().trim().optional(),
+      company: z.union([
+        z.string().trim(),
+        z.object({
+          name:    z.string().trim().optional(),
+          logoUrl: optionalUrl,
+        }).passthrough()
+      ]).optional(),
+      startMonth:  z.union([z.string(), z.date()]).optional(),
+      startDate:   z.union([z.string(), z.date()]).optional(),
+      endMonth:    z.union([z.string(), z.date(), z.null()]).optional(),
+      endDate:     z.union([z.string(), z.date(), z.null()]).optional(),
       description: z.string().trim().optional(),
-    })
+      currentlyWorking: z.boolean().optional(),
+    }).passthrough()
   ).optional(),
   socialProfiles: z.object({
     github:           optionalUrl,

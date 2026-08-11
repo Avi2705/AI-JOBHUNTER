@@ -6,6 +6,43 @@ import { User } from "../models/user.model.js";
 import { Job } from "../models/job.model.js";
 import { ExternalJob } from "../models/externalJob.model.js";
 
+// ── GET /admin/stats — admin-only detailed stats ──────────────────────────────
+// ── GET /public/stats — public summary for homepage ───────────────────────────
+export const getPublicStats = asyncHandler(async (_req: Request, res: Response) => {
+  const [totalJobSeekers, totalEmployers, totalInternalJobs, totalExternalJobs, uniqueExternalCompanies] = await Promise.all([
+    User.countDocuments({ role: "jobSeeker" }),
+    User.countDocuments({ role: "employer" }),
+    Job.countDocuments(),
+    ExternalJob.countDocuments({ active: true }),
+    // Count distinct company names in external jobs
+    ExternalJob.distinct("company", { active: true, company: { $exists: true, $ne: "" } })
+      .then((arr) => arr.length),
+  ]);
+
+  // Total unique companies = registered employers + unique external companies
+  // (dedup by name not done here — keep it simple for the stats page)
+  const totalCompanies = totalEmployers + uniqueExternalCompanies;
+
+  // Total applications = sum of all applicants arrays across all jobs
+  const applicationsAgg = await Job.aggregate([
+    { $project: { count: { $size: "$applicants" } } },
+    { $group: { _id: null, total: { $sum: "$count" } } },
+  ]);
+  const totalApplications = applicationsAgg[0]?.total ?? 0;
+
+  return res.status(200).json(
+    new ApiResponse(200, {
+      totalJobSeekers,
+      totalEmployers,
+      totalJobs: totalInternalJobs,
+      totalExternalJobs,
+      totalAllJobs: totalInternalJobs + totalExternalJobs,
+      totalCompanies,
+      totalApplications,
+    }, "Stats fetched successfully")
+  );
+});
+
 export const getAllUsers = asyncHandler(async (req: Request, res: Response) => {
   const { role } = req.query as { role?: string };
   const query: Record<string, unknown> =

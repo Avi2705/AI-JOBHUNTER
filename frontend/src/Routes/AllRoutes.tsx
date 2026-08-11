@@ -19,6 +19,8 @@ const NotFound          = lazy(() => import("../components/NotFound"));
 const SavedJobs         = lazy(() => import("../Pages/SavedJobs"));
 const UserPublicProfile = lazy(() => import("../Pages/UserPublicProfile"));
 const AdminDashboard    = lazy(() => import("../Pages/AdminDashboard"));
+const ResetPassword     = lazy(() => import("../Pages/ResetPassword"));
+const ForgotPassword    = lazy(() => import("../Pages/ForgotPassword"));
 
 const Loader = () => (
   <div className="flex justify-center items-center h-screen" data-theme="jobhunter">
@@ -31,13 +33,15 @@ export default function AllRoutes() {
     <Suspense fallback={<Loader />}>
       <Routes>
         {/* Public routes */}
-        <Route path="/"          element={<Home />} />
-        <Route path="/login"     element={<Login />} />
-        <Route path="/signup"    element={<Signup />} />
-        <Route path="/jobs"      element={<JobListing />} />
-        <Route path="/job/:id"   element={<JobDetails />} />
-        <Route path="/companies" element={<CompaniesPage />} />
-        <Route path="/user/:id"  element={<UserPublicProfile />} />
+        <Route path="/"               element={<Home />} />
+        <Route path="/login"          element={<Login />} />
+        <Route path="/signup"         element={<Signup />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/jobs"           element={<JobListing />} />
+        <Route path="/job/:id"        element={<JobDetails />} />
+        <Route path="/companies"      element={<CompaniesPage />} />
+        <Route path="/user/:id"       element={<UserPublicProfile />} />
 
         {/* Onboarding — auth required, no role restriction */}
         <Route path="/user-onboarding"    element={

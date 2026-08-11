@@ -1,11 +1,13 @@
 import React, { useState } from "react";
+import { toast, Toaster } from "react-hot-toast";
 import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { userService } from "../../services/userService";
 import MatchScoreCard from "./MatchScoreCard";
 import Dialogbox from "../Dialogbox";
-
-const DEFAULT_LOGO = "https://upload.wikimedia.org/wikipedia/commons/2/2c/Default_pfp.svg";
+import CompanyLogo from "../ui/CompanyLogo";
+import { Clipboard } from "lucide-react";
+import { formatSalary } from "../../utils/formatSalary";
 
 const TYPE_STYLES = {
   "Full-time":  "bg-blue-50 text-blue-600",
@@ -30,6 +32,7 @@ function timeAgo(date) {
 
 export default function JobDetailsCard({ jobData }) {
   const { userData } = useSelector((s) => s.auth);
+  // toast from react-hot-toast
   const navigate     = useNavigate();
   const isLoggedIn   = !!userData;
   const isJobSeeker  = userData?.role === "jobSeeker";
@@ -41,12 +44,11 @@ export default function JobDetailsCard({ jobData }) {
     isExternal, sourceUrl, source,
   } = jobData;
 
-  const salary = salaryRange?.from && salaryRange?.to
-    ? `₹${(salaryRange.from / 100000).toFixed(1)}L – ₹${(salaryRange.to / 100000).toFixed(1)}L / yr`
-    : "Not Disclosed";
+const salary = formatSalary(salaryRange);
 
   const [dialog,       setDialog]       = useState({ isOpen: false, title: "", message: "", buttonText: "" });
   const [saving,       setSaving]       = useState(false);
+  const [saved,        setSaved]        = useState(false);
   const [applying,     setApplying]     = useState(false);
   const [matchData,    setMatchData]    = useState(null);
   const [matchLoading, setMatchLoading] = useState(false);
@@ -59,11 +61,16 @@ export default function JobDetailsCard({ jobData }) {
   const saveJob = async () => {
     if (!isLoggedIn) { navigate("/login"); return; }
     if (!jobData._id) return;
+    if (saved) return; // already saved, ignore repeat clicks
     setSaving(true);
     try {
       await userService.saveJob(jobData._id);
+      setSaved(true);
       showDialog("Saved!", "Job saved to your list.");
     } catch (err) {
+      if (err?.message === "Job is already saved") {
+        setSaved(true); // mark as saved if already saved
+      }
       showDialog(
         err?.message === "Job is already saved" ? "Already Saved" : "Error",
         err?.message || "Something went wrong"
@@ -110,23 +117,40 @@ export default function JobDetailsCard({ jobData }) {
     setMatchLoading(false);
   };
 
-  return (
+  return (<>
+      <Toaster />
     <div className="bg-white rounded-2xl border border-base-200 shadow-sm overflow-hidden">
       {/* Header band */}
       <div className="bg-gradient-to-r from-blue-600 to-blue-500 px-6 pt-6 pb-10">
         <div className="flex items-start gap-4">
-          <div className="w-16 h-16 rounded-xl bg-white border-2 border-white/30 flex items-center justify-center overflow-hidden shrink-0 shadow-md">
-            <img
-              src={employer?.userProfile?.companyLogo || DEFAULT_LOGO}
-              alt="logo"
-              className="w-14 h-14 object-contain"
-            />
-          </div>
+          <CompanyLogo
+            companyName={employer?.userProfile?.companyName}
+            logoUrl={employer?.userProfile?.companyLogo}
+            size="lg"
+            className="border-2 border-white/30 shadow-md"
+          />
           <div className="flex-1 min-w-0">
             <h1 className="text-xl font-bold text-white leading-tight">{title || "Job Title"}</h1>
             <p className="text-blue-100 text-sm mt-1 font-medium">
               {employer?.userProfile?.companyName || "Company"}
             </p>
+            <div className="flex items-center gap-2 text-xs text-white/90 mt-2 bg-white/10 backdrop-blur-sm w-fit px-3 py-1 rounded-lg border border-white/20">
+              <span className="font-medium">Job ID: <code className="font-mono bg-white/20 px-1.5 py-0.5 rounded text-white font-bold">{jobData._id}</code></span>
+              <button
+                onClick={async (e) => {
+                  e.stopPropagation();
+                  try {
+                    await navigator.clipboard.writeText(jobData._id);
+                    toast.success('Job ID copied!');
+                  } catch (err) { console.error('Copy failed', err); }
+                }}
+                className="p-1 hover:bg-white/20 rounded transition-colors text-white"
+                title="Copy Job ID"
+                aria-label="Copy Job ID"
+              >
+                <Clipboard size={14} />
+              </button>
+            </div>
             <div className="flex flex-wrap gap-2 mt-2">
               {type && (
                 <span className="text-xs bg-white/20 text-white px-2.5 py-0.5 rounded-full font-medium">{type}</span>
@@ -167,21 +191,14 @@ export default function JobDetailsCard({ jobData }) {
           <div className="flex gap-6 text-sm text-gray-500 mb-5 pb-5 border-b border-base-200">
             <span><b className="text-gray-800">{numberOfOpenings ?? "—"}</b> Openings</span>
             <span><b className="text-gray-800">{numberOfApplicants ?? "—"}</b> Applicants</span>
-            {sourceUrl && (
-              <a href={sourceUrl} target="_blank" rel="noopener noreferrer"
-                className="flex items-center gap-1 text-primary hover:underline text-xs ml-auto">
-                <i className="fa-solid fa-arrow-up-right-from-square text-xs" /> Source
-              </a>
-            )}
           </div>
         )}
-        {isExternal && sourceUrl && (
+        {isExternal && (
           <div className="mb-5 pb-5 border-b border-base-200">
-            <a href={sourceUrl} target="_blank" rel="noopener noreferrer"
-              className="flex items-center gap-2 text-primary hover:underline text-sm">
-              <i className="fa-solid fa-arrow-up-right-from-square text-xs" />
-              View original posting on {source}
-            </a>
+            <span className="text-xs text-gray-500">
+              <i className="fa-solid fa-circle-info mr-1" />
+              Apply via the form below — your profile will be recorded for this role.
+            </span>
           </div>
         )}
 
@@ -222,18 +239,22 @@ export default function JobDetailsCard({ jobData }) {
           {!isExternal && (
             <button
               onClick={saveJob}
-              disabled={isEmployer || saving}
+              disabled={isEmployer || saving || saved}
               className={`btn gap-2 ${
                 isEmployer
                   ? "bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed"
+                  : saved
+                  ? "bg-blue-50 text-blue-600 border border-blue-300 cursor-default"
                   : "bg-white text-blue-600 border border-blue-300 hover:bg-blue-50"
               }`}
             >
               {saving
                 ? <span className="loading loading-spinner loading-xs" />
+                : saved
+                ? <i className="fa-solid fa-bookmark" />
                 : <i className="fa-regular fa-bookmark" />
               }
-              {!isLoggedIn ? "Login to Save" : "Save"}
+              {!isLoggedIn ? "Login to Save" : saved ? "Saved" : "Save"}
             </button>
           )}
 
@@ -299,5 +320,6 @@ export default function JobDetailsCard({ jobData }) {
         buttonText={dialog.buttonText}
       />
     </div>
+    </>
   );
 }

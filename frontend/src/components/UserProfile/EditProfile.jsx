@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import AboutForm from "./AboutForm";
 import SocialProfileForm from "./SocialProfileForm";
 import WorkExperienceCard from "./WorkExperienceCard";
@@ -7,6 +7,54 @@ import EducationCard from "./EducationCard";
 import EducationForm from "./EducationForm";
 import { useSelector } from "react-redux";
 import SkillsSearch from "../Common/SkillsSearch";
+import { Plus, Briefcase, GraduationCap, Wrench, Globe, User } from "lucide-react";
+
+function SectionHeader({ icon, title, desc }) {
+  return (
+    <div className="profile-section-label">
+      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+        <span style={{
+          width: 32, height: 32, borderRadius: 10,
+          background: "rgba(37,99,235,0.10)",
+          border: "1px solid rgba(37,99,235,0.18)",
+          display: "flex", alignItems: "center", justifyContent: "center",
+          color: "#2563eb", flexShrink: 0,
+        }}>
+          {icon}
+        </span>
+        <p className="profile-section-title">{title}</p>
+      </div>
+      <p className="profile-section-desc">{desc}</p>
+    </div>
+  );
+}
+
+function AddButton({ onClick, label }) {
+  return (
+    <button
+      onClick={onClick}
+      style={{
+        display: "flex", alignItems: "center", gap: 8,
+        padding: "8px 16px", borderRadius: 10,
+        background: "rgba(37,99,235,0.08)",
+        border: "1px dashed rgba(37,99,235,0.25)",
+        color: "#2563eb", fontSize: "0.82rem", fontWeight: 600,
+        cursor: "pointer", transition: "all 0.2s",
+      }}
+      onMouseEnter={(e) => {
+        e.currentTarget.style.background = "rgba(37,99,235,0.12)";
+        e.currentTarget.style.borderColor = "rgba(37,99,235,0.35)";
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.background = "rgba(37,99,235,0.08)";
+        e.currentTarget.style.borderColor = "rgba(37,99,235,0.25)";
+      }}
+    >
+      <Plus size={14} />
+      {label}
+    </button>
+  );
+}
 
 function EditProfile() {
   const [showAddWorkExperience, setShowAddWorkExperience] = useState(false);
@@ -14,63 +62,67 @@ function EditProfile() {
   const [selectedSkills, setSelectedSkills] = useState(new Map());
 
   const { userData } = useSelector((store) => store.auth);
-  const userEducation = userData?.userProfile?.education;
-  const userWorkExperience = userData?.userProfile?.workExperience;
+
+  // Null-safe access — default to empty arrays
+  const userEducation      = userData?.userProfile?.education      ?? [];
+  const userWorkExperience = userData?.userProfile?.workExperience ?? [];
 
   const [workExperienceFormData, setWorkExperienceFormData] = useState(null);
   const [educationFormData, setEducationFormData] = useState(null);
 
   useEffect(() => {
-    // Check if userData and userProfile exist
-    if (userData && userData.userProfile && userData.userProfile.skills) {
-      // Initialize selectedSkills with userData skills
+    if (userData?.userProfile?.skills?.length) {
       const initialSkills = new Map(
         userData.userProfile.skills.map((skill) => [skill, true])
       );
       setSelectedSkills(initialSkills);
     }
-  }, [userData]); // Trigger effect when userData changes
+  }, [userData]);
 
   if (!userData) {
     return (
-      <div className="h-screen flex justify-center items-center text-xl font-semibold">
-        Loading...
+      <div style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: 300 }}>
+        <div className="spinner-brand" />
       </div>
     );
   }
+
   return (
-    <div className="px-4">
-      <div className="flex flex-col md:flex-row gap-16 my-5 border-b pb-10">
-        <div className="w-full md:w-[30%] flex flex-col gap-2.5">
-          <p className="font-medium">About</p>
-          <p className="text-gray-400 text-sm">
-            Tell us about yourself so companies know who you are.
-          </p>
-        </div>
-        <div className="w-full md:w-[70%] ">
+    <div style={{ padding: "0 28px" }} className="animate-fade-in">
+
+      {/* ── ABOUT ─────────────────────────────────── */}
+      <div className="profile-section">
+        <SectionHeader
+          icon={<User size={15} />}
+          title="About You"
+          desc="Tell us about yourself so companies know who you are."
+        />
+        <div className="profile-section-content">
           <AboutForm userData={userData} />
         </div>
       </div>
-      <div className="flex flex-col md:flex-row gap-16 my-5 border-b pb-10">
-        <div className="w-full md:w-[30%] flex flex-col gap-2.5">
-          <p className="font-medium">Social Profiles</p>
-          <p className="text-gray-400 text-sm">
-            Where can people find you online?
-          </p>
-        </div>
-        <div className="w-full md:w-[70%] ">
+
+      {/* ── SOCIAL PROFILES ───────────────────────── */}
+      <div className="profile-section">
+        <SectionHeader
+          icon={<Globe size={15} />}
+          title="Social Profiles"
+          desc="Where can people find you online?"
+        />
+        <div className="profile-section-content">
           <SocialProfileForm userData={userData} />
         </div>
       </div>
-      <div className="flex flex-col md:flex-row gap-16 my-5 border-b pb-10">
-        <div className="w-full md:w-[30%] flex flex-col gap-2.5">
-          <p className="font-medium">Your work experience</p>
-          <p className="text-gray-400 text-sm">
-            What other positions have you held?
-          </p>
-        </div>
-        <div className="w-full md:w-[70%] flex flex-col gap-3.5">
-          <div className="flex flex-col gap-3">
+
+      {/* ── WORK EXPERIENCE ───────────────────────── */}
+      <div className="profile-section">
+        <SectionHeader
+          icon={<Briefcase size={15} />}
+          title="Work Experience"
+          desc="What other positions have you held?"
+        />
+        <div className="profile-section-content">
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             {userWorkExperience.length > 0 &&
               userWorkExperience.map((exp, index) => (
                 <WorkExperienceCard
@@ -80,33 +132,32 @@ function EditProfile() {
                   setWorkExperienceFormData={setWorkExperienceFormData}
                 />
               ))}
+
+            {showAddWorkExperience ? (
+              <WorkExperienceForm
+                setShowAddWorkExperience={setShowAddWorkExperience}
+                data={workExperienceFormData}
+                setWorkExperienceFormData={setWorkExperienceFormData}
+              />
+            ) : (
+              <AddButton
+                onClick={() => { setWorkExperienceFormData(null); setShowAddWorkExperience(true); }}
+                label="Add work experience"
+              />
+            )}
           </div>
-          {showAddWorkExperience ? (
-            <WorkExperienceForm
-              setShowAddWorkExperience={setShowAddWorkExperience}
-              data={workExperienceFormData}
-              setWorkExperienceFormData={setWorkExperienceFormData}
-            />
-          ) : (
-            <div
-              className="text-sm text-green-600 flex gap-1 items-center hover:cursor-pointer"
-              onClick={() => setShowAddWorkExperience(true)}
-            >
-              <i className="fa-solid fa-plus"></i>
-              <span>Add work experience</span>
-            </div>
-          )}
         </div>
       </div>
-      <div className="flex flex-col md:flex-row gap-16 my-5 border-b pb-10">
-        <div className="w-full md:w-[30%] flex flex-col gap-2.5">
-          <p className="font-medium">Education</p>
-          <p className="text-gray-400 text-sm">
-            What schools have you studied at?
-          </p>
-        </div>
-        <div className="w-full md:w-[70%] flex flex-col gap-3.5">
-          <div className="flex flex-col gap-3">
+
+      {/* ── EDUCATION ─────────────────────────────── */}
+      <div className="profile-section">
+        <SectionHeader
+          icon={<GraduationCap size={15} />}
+          title="Education"
+          desc="What schools have you studied at?"
+        />
+        <div className="profile-section-content">
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             {userEducation.length > 0 &&
               userEducation.map((edu, index) => (
                 <EducationCard
@@ -116,33 +167,31 @@ function EditProfile() {
                   setEducationFormData={setEducationFormData}
                 />
               ))}
-          </div>
 
-          {showAddEducation ? (
-            <EducationForm
-              setShowAddEducation={setShowAddEducation}
-              educationFormData={educationFormData}
-              setEducationFormData={setEducationFormData}
-            />
-          ) : (
-            <div
-              className="text-sm text-green-600 flex gap-1 items-center hover:cursor-pointer"
-              onClick={() => setShowAddEducation(true)}
-            >
-              <i className="fa-solid fa-plus"></i>
-              <span>Add education</span>
-            </div>
-          )}
+            {showAddEducation ? (
+              <EducationForm
+                setShowAddEducation={setShowAddEducation}
+                educationFormData={educationFormData}
+                setEducationFormData={setEducationFormData}
+              />
+            ) : (
+              <AddButton
+                onClick={() => { setEducationFormData(null); setShowAddEducation(true); }}
+                label="Add education"
+              />
+            )}
+          </div>
         </div>
       </div>
-      <div className="flex flex-col md:flex-row gap-16 my-5 border-b pb-10">
-        <div className="w-full md:w-[30%] flex flex-col gap-2.5">
-          <p className="font-medium">Your Skills</p>
-          <p className="text-gray-400 text-sm">
-            This will help startups hone in on your strengths.
-          </p>
-        </div>
-        <div className="w-full md:w-[70%] flex flex-col gap-3.5">
+
+      {/* ── SKILLS ────────────────────────────────── */}
+      <div className="profile-section">
+        <SectionHeader
+          icon={<Wrench size={15} />}
+          title="Your Skills"
+          desc="This helps companies hone in on your strengths."
+        />
+        <div className="profile-section-content">
           <SkillsSearch
             selectedSkills={selectedSkills}
             setSelectedSkills={setSelectedSkills}
@@ -150,6 +199,7 @@ function EditProfile() {
           />
         </div>
       </div>
+
     </div>
   );
 }

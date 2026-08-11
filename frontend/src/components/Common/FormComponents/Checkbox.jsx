@@ -1,6 +1,7 @@
 import React from "react";
 
-function Checkbox({ label, name, id, checked, onChange, className }) {
+function Checkbox(props = {}) {
+  const { label, name, id, checked, onChange, className = "" } = props;
   return (
     <label className="inline-flex items-center text-sm">
       <input

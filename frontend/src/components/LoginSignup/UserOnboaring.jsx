@@ -1,340 +1,392 @@
-import React, { useEffect, useState } from "react";
-import CheckBoxLabel from "../Common/FormComponents/CheckBoxLabel";
-import SelectInput from "../Common/FormComponents/SelectInput";
-import InputField from "../Common/FormComponents/InputField";
-import Checkbox from "../Common/FormComponents/Checkbox";
-import CompanySearch from "../Common/CompanySearch";
-import { userService } from "../../services/userService";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useSelector } from "react-redux";
+import { CheckCircle2, ChevronRight, ChevronLeft, User, Briefcase, Plus, X } from "lucide-react";
+import { Layers, FileText } from "../ui/Icons";
+import { userService } from "../../services/userService";
+import useUpdateUserData from "../../hooks/useUpdateUserData";
+import PhoneInput from "../job-seeker/PhoneInput";
 
-function UserOnboaring() {
-  const initialFormData = {
-    location: "",
+const STEPS = [
+  { id: 1, title: "Basic Info", icon: <User size={16} />, desc: "Tell us about yourself" },
+  { id: 2, title: "Professional", icon: <Briefcase size={16} />, desc: "Your role & experience" },
+  { id: 3, title: "Skills & Work", icon: <Layers size={16} />, desc: "What you bring" },
+  { id: 4, title: "Finish Up", icon: <FileText size={16} />, desc: "Almost there!" },
+];
+
+const LOCATIONS = ["India", "United States", "United Kingdom", "Australia", "Canada", "Germany", "France", "Singapore", "UAE", "Remote"];
+const ROLES = ["Software Engineer", "Data Scientist", "Product Manager", "UI/UX Designer", "Marketing Manager", "Project Manager", "Sales Executive", "HR Manager", "Financial Analyst", "Business Analyst", "System Administrator", "DevOps Engineer"];
+const EXP = ["Fresher", "1 year", "2 years", "3 years", "4 years", "5 years", "6+ years"];
+const WORK_PREFS = ["Remote", "Hybrid", "Onsite"];
+
+export default function UserOnboarding() {
+  const navigate = useNavigate();
+  const { userData } = useSelector((s) => s.auth);
+  const updateUserData = useUpdateUserData();
+
+  const [step, setStep] = useState(1);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  // Form state
+  const [form, setForm] = useState({
+    name: userData?.userProfile?.name || "",
+    location: userData?.userProfile?.location || "India",
+    countryCode: "+91",
+    phoneNumber: "",
+    dateOfBirth: "",
     primaryRole: "",
     yearsOfExperience: "",
-    companyName: "",
-    companyLogo: "",
-    companyDomain: "",
-    title: "",
+    bio: "",
+    currentCompany: "",
+    currentTitle: "",
     notEmployed: false,
+    skills: [],
+    skillInput: "",
+    workPreference: "",
     linkedin: "",
     website: "",
-  };
+  });
 
-  const navigate = useNavigate();
-  const [showDropdown, setShowDropdown] = useState(true);
-  const [formData, setFormData] = useState(initialFormData);
+  const set = (field) => (e) =>
+    setForm((p) => ({ ...p, [field]: e.target.type === "checkbox" ? e.target.checked : e.target.value }));
 
-  const handleDropdown = (item) => {
-    handleCompanyInput(item);
-    setShowDropdown(!showDropdown);
-  };
-
-  const handleInputChange = (e) => {
-    const { id, type } = e.target;
-
-    if (type === "checkbox") {
-      setFormData((prevFormData) => ({
-        ...prevFormData,
-        [id]: !prevFormData[id],
-      }));
-    } else {
-      const { value } = e.target;
-      setFormData((prevFormData) => ({
-        ...prevFormData,
-        [id]: value,
-      }));
-    }
-  };
-
-  const handleCompanyInput = (company) => {
-    const { name, logo, domain } = company;
-
-    setFormData({
-      ...formData,
-      companyName: name,
-      companyLogo:
-        logo ||
-        "https://photos.wellfound.com/startups/i/267839-22e9550a168c9834c67a3e55e2577688-medium_jpg.jpg?buster=1677467708",
-      companyDomain: domain,
-    });
-  };
-
-  const handleSubmission = async (e) => {
-    e.preventDefault();
-
-    // Build a clean payload that matches the backend schema
-    const data = {
-      address:     { country: formData.location },
-      location:    formData.location,
-      primaryRole: formData.primaryRole,
-      // coerce to number — select sends string values like "1", "2"
-      yearsOfExperience: formData.yearsOfExperience
-        ? Number(formData.yearsOfExperience)
-        : 0,
-      doneOnboarding: true,
-    };
-
-    // Only include socialProfiles if the user actually filled them in
-    // Empty strings fail URL validation — skip them entirely
-    const socialProfiles = {};
-    if (formData.linkedin?.trim())  socialProfiles.linkedin         = formData.linkedin.trim();
-    if (formData.website?.trim())   socialProfiles.portfolioWebsite = formData.website.trim();
-    if (Object.keys(socialProfiles).length > 0) {
-      data.socialProfiles = socialProfiles;
-    }
-
-    // Only include workExperience if not unemployed and has a company
-    if (!formData.notEmployed && formData.companyName) {
-      data.workExperience = [
-        {
-          jobTitle: formData.title || "",
-          company: {
-            name:    formData.companyName || "",
-            // only include logoUrl if it's a real URL — empty string fails validation
-            ...(formData.companyLogo ? { logoUrl: formData.companyLogo } : {}),
-          },
-        },
-      ];
-    }
-
-    try {
-      const res = await userService.updateUserProfile(data);
-      if (res.statusCode === 200) {
-        navigate("/jobs");
+  const validateStep = (currentStep) => {
+    if (currentStep === 1) {
+      if (!form.name.trim()) return "Please enter your full name.";
+      if (!form.location) return "Please select your location.";
+      if (!form.phoneNumber) return "Please enter your contact number.";
+      if (form.countryCode === "+91" && form.phoneNumber.length !== 10) {
+        return "Indian mobile number must be exactly 10 digits.";
       }
-    } catch (error) {
-      console.error("Onboarding error:", error);
+      if (!form.dateOfBirth) return "Please select your date of birth.";
+      const dobDate = new Date(form.dateOfBirth);
+      if (isNaN(dobDate.getTime()) || dobDate > new Date()) {
+        return "Date of birth cannot be in the future.";
+      }
+    }
+    if (currentStep === 2) {
+      if (!form.primaryRole) return "Please select your primary role.";
+      if (!form.yearsOfExperience) return "Please select your experience level.";
+    }
+    if (currentStep === 3) {
+      if (!form.skills || form.skills.length === 0) {
+        return "Please add at least one technical skill.";
+      }
+    }
+    return null;
+  };
+
+  const handleNext = () => {
+    const err = validateStep(step);
+    if (err) {
+      setError(err);
+      return;
+    }
+    setError("");
+    setStep((s) => Math.min(4, s + 1));
+  };
+
+  const handleAddSkill = (skill) => {
+    const s = skill.trim();
+    if (s && !form.skills.includes(s)) {
+      setForm((p) => ({ ...p, skills: [...p.skills, s], skillInput: "" }));
+      setError("");
     }
   };
 
-  useEffect(() => {
-    if (formData.notEmployed === true) {
-      setFormData({
-        ...formData,
-        companyName: "",
-        companyLogo: "",
-        companyDomain: "",
-        title: "",
-      });
+  const handleRemoveSkill = (skill) => {
+    setForm((p) => ({ ...p, skills: p.skills.filter((item) => item !== skill) }));
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    const err = validateStep(1) || validateStep(2) || validateStep(3);
+    if (err) {
+      setError(err);
+      return;
     }
-  }, [formData.notEmployed]);
 
-  const locationOptions = [
-    { value: "default", label: "Select Country" },
-    { value: "india", label: "India" },
-    { value: "united_states", label: "United States" },
-    { value: "united_kingdom", label: "United Kingdom" },
-    { value: "australia", label: "Australia" },
-    { value: "canada", label: "Canada" },
-    { value: "germany", label: "Germany" },
-    { value: "france", label: "France" },
-    { value: "japan", label: "Japan" },
-    { value: "china", label: "China" },
-    { value: "brazil", label: "Brazil" },
-    { value: "south_africa", label: "South Africa" },
-  ];
-  const roleOptions = [
-    {
-      label: "Technical Roles",
-      options: [
-        { value: "data_scientist", label: "Data Scientist" },
-        { value: "system_admin", label: "System Administrator" },
-        { value: "software_engineer", label: "Software Engineer" },
-      ],
-    },
-    {
-      label: "Management Roles",
-      options: [
-        { value: "project_manager", label: "Project Manager" },
-        { value: "product_manager", label: "Product Manager" },
-        { value: "team_lead", label: "Team Lead" },
-      ],
-    },
-    {
-      label: "Design Roles",
-      options: [
-        { value: "ui_designer", label: "UI Designer" },
-        { value: "ux_designer", label: "UX Designer" },
-        { value: "graphic_designer", label: "Graphic Designer" },
-      ],
-    },
-  ];
+    setSaving(true);
+    setError("");
+    try {
+      const fullContact = `${form.countryCode} ${form.phoneNumber}`;
+      const payload = {
+        name: form.name.trim(),
+        location: form.location,
+        contactNumber: fullContact,
+        dateOfBirth: form.dateOfBirth ? new Date(form.dateOfBirth) : undefined,
+        primaryRole: form.primaryRole,
+        yearsOfExperience: form.yearsOfExperience ? Number(form.yearsOfExperience.split(" ")[0]) || 0 : 0,
+        bio: form.bio.trim(),
+        skills: form.skills,
+        doneOnboarding: true,
+        jobPreferences: form.workPreference ? { workMode: form.workPreference } : undefined,
+      };
 
-  const experienceOptions = [
-    { value: "default", label: "Select years of experience" },
-    { value: "0", label: "Less than 1 year" },
-    { value: "1", label: "1 year" },
-    { value: "2", label: "2 years" },
-    { value: "3", label: "3 years" },
-    { value: "4", label: "4 years" },
-    { value: "5", label: "5 years" },
-    { value: "6", label: "More than 5 years" },
-  ];
+      if (!form.notEmployed && form.currentCompany.trim()) {
+        payload.workExperience = [
+          {
+            jobTitle: form.currentTitle || "",
+            company: { name: form.currentCompany },
+          },
+        ];
+      }
+
+      const social = {};
+      if (form.linkedin.trim()) social.linkedin = form.linkedin.trim();
+      if (form.website.trim()) social.portfolioWebsite = form.website.trim();
+      if (Object.keys(social).length) payload.socialProfiles = social;
+
+      await userService.updateUserProfile(payload);
+      await updateUserData();
+      navigate("/jobs");
+    } catch (err) {
+      setError(err?.message || "Failed to save profile. Please try again.");
+    }
+    setSaving(false);
+  };
+
+  const isLast = step === 4;
+
   return (
-    <div className="mt-[3.8rem]  bg-[#ebeff5] flex flex-col items-center ">
-      <div>
-        <div className="py-10 flex flex-col justify-center items-center gap-5">
-          <h2 className="font-semibold text-5xl text-gray-950 text-center">
-            Create your profile
-          </h2>
-          <p className="text-lg text-gray-950 text-center">
-            Apply privately to thousands of tech companies & startups with one
-            profile.
+    <div className="min-h-screen bg-[#080818] pt-20 pb-16 px-4">
+      <div className="max-w-lg mx-auto">
+        <div className="text-center mb-8">
+          <h1 className="text-3xl font-display font-bold text-white mb-2">Setup Your Job Seeker Profile</h1>
+          <p className="text-sm text-surface-400">
+            Step {step} of {STEPS.length} — {STEPS[step - 1].desc}
           </p>
         </div>
-      </div>
-      <form className="w-11/12 md:w-5/6 lg:w-4/6" onSubmit={handleSubmission}>
-        <div className="bg-white  rounded-xl p-6 md:p-10 flex flex-col gap-6 mb-10">
-          <div>
-            <p className="font-medium">
-              <span className="text-green-500 mr-1">*</span>Where are you based?
-            </p>
-            <div className="pl-3 flex flex-col gap-3">
-              <p className="text-xs mt-1 text-gray-400 hidden">
-                Tip: You can choose a city, state, or country
-              </p>
-              <CheckBoxLabel text={formData.location} />
-              <SelectInput
-                id="location"
-                value={formData.location}
-                onChange={handleInputChange}
-                options={locationOptions}
-                className={"w-full md:w-1/2"}
-              />
-            </div>
-          </div>
-          <div>
-            <p className="font-medium">
-              <span className="text-green-500 mr-1">*</span>What best describes
-              your current role?
-            </p>
-            <div className="pl-3 flex flex-col gap-2">
-              <CheckBoxLabel text={formData.primaryRole} />
-              <SelectInput
-                id="primaryRole"
-                value={formData.primaryRole}
-                onChange={handleInputChange}
-                options={roleOptions}
-                optgroup={true}
-                className={"w-full md:w-1/2"}
-              />
-            </div>
-          </div>
-          <div>
-            <p className="font-medium">
-              <span className="text-green-500 mr-1">*</span>How many years of
-              experience do you have in your current role?
-            </p>
-            <div className="pl-3 flex flex-col gap-2">
-              <CheckBoxLabel
-                text={
-                  formData.yearsOfExperience &&
-                  `${formData.yearsOfExperience} years`
-                }
-              />
-              <SelectInput
-                id="yearsOfExperience"
-                value={formData.yearsOfExperience}
-                onChange={handleInputChange}
-                options={experienceOptions}
-                className={"w-full md:w-1/2"}
-              />
-            </div>
-          </div>
-          <div>
-            <p className="font-medium">
-              <span className="text-green-500 mr-1">*</span>Where do you
-              currently work?
-            </p>
-            <div className="pl-3 flex flex-col gap-2">
-              <p className="text-xs mt-1 text-gray-400">
-                Your company will never see that you're looking for a job
-              </p>
-              <CheckBoxLabel text={formData.companyName} />
-              <div className="flex flex-col gap-1.5 ">
-                <div className={formData.notEmployed ? "hidden" : ""}>
-                  <InputField
-                    label="Title"
-                    id="title"
-                    onChange={handleInputChange}
-                    value={formData.title}
-                    isRequired={!formData.notEmployed}
-                    placeholder="SDE 1"
-                    className={"w-full md:w-1/2"}
-                  />
 
-                  <div>
-                    <div className={showDropdown ? "" : "hidden"}>
-                      <CompanySearch
-                        handleDropdown={handleDropdown}
-                        width={"w-full md:w-1/2"}
-                      />
-                    </div>
-                    <div className={!showDropdown ? "" : "hidden"}>
-                      <label className="font-medium flex gap-2">
-                        Company
-                        <span className="text-gray-500">*</span>
-                      </label>
-                      <div className="flex justify-between items-center my-2.5 p-2 bg-white rounded-md shadow-sm border">
-                        <div className="flex items-center ">
-                          <img
-                            src={formData.companyLogo}
-                            alt={formData.companyName}
-                            className="w-10 h-10 rounded-full mr-3"
-                          />
-                          <span className="font-semibold">
-                            {formData.companyName}
-                          </span>
-                        </div>
-                        <i
-                          className="fa-solid fa-x text-gray-400 hover:cursor-pointer mr-3 text-xs"
-                          onClick={() => handleDropdown({ name: "", logo: "" })}
-                        ></i>
-                      </div>
-                    </div>
+        <div className="gaming-card p-6 sm:p-8">
+          <form onSubmit={isLast ? handleSubmit : (e) => { e.preventDefault(); handleNext(); }}>
+            {/* Step 1: Basic Info */}
+            {step === 1 && (
+              <div className="space-y-4 animate-fade-in">
+                <h2 className="font-display font-bold text-white text-base mb-5">Basic Information</h2>
+
+                <div className="profile-field">
+                  <label className="profile-label">Full Name *</label>
+                  <input
+                    type="text"
+                    value={form.name}
+                    onChange={set("name")}
+                    placeholder="e.g. Avinash Reddy"
+                    className="profile-input"
+                  />
+                </div>
+
+                <PhoneInput
+                  countryCode={form.countryCode}
+                  phoneNumber={form.phoneNumber}
+                  onCountryCodeChange={(code) => setForm((p) => ({ ...p, countryCode: code }))}
+                  onPhoneNumberChange={(num) => setForm((p) => ({ ...p, phoneNumber: num }))}
+                  required
+                />
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="profile-field">
+                    <label className="profile-label">Date of Birth *</label>
+                    <input
+                      type="date"
+                      max={new Date().toISOString().split("T")[0]}
+                      value={form.dateOfBirth}
+                      onChange={set("dateOfBirth")}
+                      className="profile-input"
+                    />
+                  </div>
+
+                  <div className="profile-field">
+                    <label className="profile-label">Location *</label>
+                    <select
+                      value={form.location}
+                      onChange={set("location")}
+                      className="profile-input profile-select"
+                    >
+                      {LOCATIONS.map((loc) => (
+                        <option key={loc} value={loc} className="bg-slate-900 text-white">
+                          {loc}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                 </div>
-                <div className="flex gap-3 items-center my-3 ml-1.5">
-                  <Checkbox
-                    label={"I'm not currently employed"}
-                    name="notEmployed"
-                    id="notEmployed"
-                    checked={formData.notEmployed}
-                    onChange={handleInputChange}
+              </div>
+            )}
+
+            {/* Step 2: Professional */}
+            {step === 2 && (
+              <div className="space-y-4 animate-fade-in">
+                <h2 className="font-display font-bold text-white text-base mb-5">Professional Information</h2>
+
+                <div className="profile-field">
+                  <label className="profile-label">Primary Role *</label>
+                  <select
+                    value={form.primaryRole}
+                    onChange={set("primaryRole")}
+                    className="profile-input profile-select"
+                  >
+                    <option value="">Select your role...</option>
+                    {ROLES.map((r) => (
+                      <option key={r} value={r} className="bg-slate-900 text-white">
+                        {r}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="profile-field">
+                  <label className="profile-label">Years of Experience *</label>
+                  <select
+                    value={form.yearsOfExperience}
+                    onChange={set("yearsOfExperience")}
+                    className="profile-input profile-select"
+                  >
+                    <option value="">Select experience level...</option>
+                    {EXP.map((e) => (
+                      <option key={e} value={e} className="bg-slate-900 text-white">
+                        {e}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="profile-field">
+                  <label className="profile-label">About You</label>
+                  <textarea
+                    value={form.bio}
+                    onChange={set("bio")}
+                    placeholder="Brief summary of your expertise and goals..."
+                    className="profile-textarea"
                   />
                 </div>
               </div>
+            )}
+
+            {/* Step 3: Skills & Work */}
+            {step === 3 && (
+              <div className="space-y-4 animate-fade-in">
+                <h2 className="font-display font-bold text-white text-base mb-5">Technical Skills *</h2>
+
+                <p className="text-xs text-surface-400">
+                  Add at least 1 skill to proceed.
+                </p>
+
+                <div className="p-3 bg-slate-900 rounded-xl border border-white/10 min-h-[60px] flex flex-wrap gap-2">
+                  {form.skills.map((s) => (
+                    <span key={s} className="skill-tag selected">
+                      {s}
+                      <button type="button" onClick={() => handleRemoveSkill(s)}>
+                        <X size={12} />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={form.skillInput}
+                    onChange={set("skillInput")}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        handleAddSkill(form.skillInput);
+                      }
+                    }}
+                    placeholder="e.g. React, Node.js, Python"
+                    className="profile-input flex-1"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleAddSkill(form.skillInput)}
+                    className="btn-neon px-4"
+                  >
+                    <Plus size={16} />
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Step 4: Finish Up */}
+            {step === 4 && (
+              <div className="space-y-4 animate-fade-in">
+                <h2 className="font-display font-bold text-white text-base mb-5">Preferences & Social Links</h2>
+
+                <div className="profile-field">
+                  <label className="profile-label">Preferred Work Mode</label>
+                  <div className="flex gap-2 flex-wrap">
+                    {WORK_PREFS.map((p) => (
+                      <button
+                        key={p}
+                        type="button"
+                        onClick={() => setForm((f) => ({ ...f, workPreference: f.workPreference === p ? "" : p }))}
+                        className={`px-4 py-2 rounded-xl text-xs font-bold border transition-all ${
+                          form.workPreference === p
+                            ? "bg-indigo-600 border-indigo-500 text-white"
+                            : "bg-slate-900 border-white/10 text-surface-400"
+                        }`}
+                      >
+                        {p}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="profile-field">
+                  <label className="profile-label">LinkedIn Profile</label>
+                  <input
+                    type="url"
+                    value={form.linkedin}
+                    onChange={set("linkedin")}
+                    placeholder="https://linkedin.com/in/yourname"
+                    className="profile-input"
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Error banner */}
+            {error && (
+              <div className="mt-4 p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs flex items-center gap-2">
+                <span>⚠</span>
+                <span>{error}</span>
+              </div>
+            )}
+
+            {/* Step navigation buttons */}
+            <div className="flex items-center justify-between mt-8 pt-5 border-t border-white/10">
+              <button
+                type="button"
+                onClick={() => { setError(""); setStep((s) => Math.max(1, s - 1)); }}
+                disabled={step === 1}
+                className="btn-ghost-neon px-4 py-2 text-xs flex items-center gap-1"
+              >
+                <ChevronLeft size={16} /> Back
+              </button>
+
+              <button
+                type="submit"
+                disabled={saving}
+                className="btn-neon px-6 py-2.5 text-xs font-bold flex items-center gap-1"
+              >
+                {saving ? (
+                  "Saving Profile..."
+                ) : isLast ? (
+                  <>
+                    <CheckCircle2 size={15} /> Finish Setup
+                  </>
+                ) : (
+                  <>
+                    Next Step <ChevronRight size={16} />
+                  </>
+                )}
+              </button>
             </div>
-          </div>
-          <div className="bg-gray-100 p-5 md:p-16 flex flex-col gap-10">
-            <InputField
-              label="Linkedin Profile"
-              id="linkedin"
-              value={formData.linkedin}
-              onChange={handleInputChange}
-              placeholder={"https://www.linkedin.com/in/username"}
-              className={"w-full md:w-1/2 flex flex-col gap-3"}
-            />
-            <InputField
-              label="Your Website"
-              id="website"
-              value={formData.website}
-              onChange={handleInputChange}
-              placeholder={"https://mypersonalwebsite.com"}
-              className={"w-full md:w-1/2 flex flex-col gap-3"}
-            />
-          </div>
-          <button
-            type="submit"
-            className="flex justify-center items-center bg-green-500 hover:bg-green-600  text-white font-medium  rounded-3xl w-48 py-2 px-3.5"
-          >
-            Create your profile
-          </button>
+          </form>
         </div>
-      </form>
+      </div>
     </div>
   );
 }
-
-export default UserOnboaring;

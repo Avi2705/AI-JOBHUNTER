@@ -1,8 +1,9 @@
 import mongoose, { Schema, Document, Model } from "mongoose";
 
 export type JobSource = "remoteok" | "weworkremotely" | "adzuna" | "themuse" | "reed" | "remotive";
-export type JobType   = "Full-time" | "Part-time" | "Internship" | "Freelance" | "Contract";
-export type WorkMode  = "Onsite" | "Hybrid" | "Remote";
+// Exact same JobType and WorkMode enums as the internal Job model
+export type JobType = "Full-time" | "Part-time" | "Internship" | "Freelance";
+export type WorkMode = "Onsite" | "Hybrid" | "Remote";
 
 export interface ISalaryRange {
   from?:     number;
@@ -10,57 +11,64 @@ export interface ISalaryRange {
   currency?: string;
 }
 
+// IExternalJob mirrors IJob exactly for shared fields; external-only fields are appended.
 export interface IExternalJob extends Document {
-  source:               JobSource;
-  sourceJobId:          string;
-  sourceUrl:            string;
-  title:                string;
-  company:              string;
-  companyLogo?:         string;
-  description:          string;
-  location:             string;
-  type:                 JobType;
-  workMode:             WorkMode;
-  salaryRange?:         ISalaryRange;
-  experience?:          number;
-  skills:               string[];
-  requirements:         string[];
-  responsibilities:     string[];
-  benefits:             string[];
-  education?:           string;
-  datePosted:           Date;
-  applicationDeadline?: Date;
-  active:               boolean;
-  contentHash?:         string;
-  lastSyncedAt:         Date;
-  syncCount:            number;
+  // ── Fields that mirror Job model ──────────────────────────────────────────
+  title:                 string;
+  description:           string;
+  responsibilities:      string[];
+  requirements:          string[];
+  skills:                string[];
+  education?:            string;
+  experience?:           number;
+  salaryRange?:          ISalaryRange;
+  type:                  "Full-time" | "Part-time" | "Internship" | "Freelance";
+  workMode:              "Onsite" | "Hybrid" | "Remote";
+  location?:             string;
+  datePosted:            Date;
+  benefits:              string[];
+  applicationDeadline?:  Date;
+  active:                boolean;
+
+  // ── ExternalJob-only metadata ─────────────────────────────────────────────
+  source:      JobSource;
+  sourceJobId: string;
+  sourceUrl:   string;
+  company:     string;      // replaces employer ObjectId for external listings
+  companyLogo?:string;
+  contentHash?:string;
+  lastSyncedAt: Date;
+  syncCount:   number;
 }
 
 const externalJobSchema = new Schema<IExternalJob>(
   {
+    // ── Mirrored Job fields ───────────────────────────────────────────────────
+    title:            { type: String, required: true },
+    description:      { type: String, required: true },
+    responsibilities: [String],
+    requirements:     [String],
+    skills:           [String],
+    education:        String,
+    experience:       Number,
+    salaryRange:      { from: Number, to: Number, currency: String },
+    type:    { type: String, enum: ["Full-time","Part-time","Internship","Freelance"], default: "Full-time" },
+    workMode:{ type: String, enum: ["Onsite","Hybrid","Remote"], default: "Remote" },
+    location: String,
+    datePosted:          { type: Date, required: true },
+    benefits:            [String],
+    applicationDeadline: Date,
+    active:              { type: Boolean, default: true },
+
+    // ── ExternalJob-only fields ───────────────────────────────────────────────
     source:      { type: String, required: true, enum: ["remoteok","weworkremotely","adzuna","themuse","reed","remotive"] },
     sourceJobId: { type: String, required: true },
     sourceUrl:   { type: String, required: true },
-    title:       { type: String, required: true },
     company:     { type: String, required: true },
     companyLogo: String,
-    description: { type: String, required: true },
-    location:    { type: String, required: true },
-    type:        { type: String, enum: ["Full-time","Part-time","Internship","Freelance","Contract"], default: "Full-time" },
-    workMode:    { type: String, enum: ["Onsite","Hybrid","Remote"], default: "Remote" },
-    salaryRange: { from: Number, to: Number, currency: String },
-    experience:  Number,
-    skills:           [String],
-    requirements:     [String],
-    responsibilities: [String],
-    benefits:         [String],
-    education:        String,
-    datePosted:           { type: Date, required: true },
-    applicationDeadline:  Date,
-    active:               { type: Boolean, default: true },
-    contentHash:          { type: String, index: true },
-    lastSyncedAt:         { type: Date, default: Date.now },
-    syncCount:            { type: Number, default: 1 },
+    contentHash: { type: String, index: true },
+    lastSyncedAt:{ type: Date, default: Date.now },
+    syncCount:   { type: Number, default: 1 },
   },
   { timestamps: true }
 );

@@ -17,8 +17,9 @@ const uploadOnCloudinary = async (
     });
     fs.unlinkSync(localFilePath);
     return response;
-  } catch {
-    if (fs.existsSync(localFilePath)) fs.unlinkSync(localFilePath);
+  } catch (error) {
+    console.error("[CLOUDINARY_UPLOAD_ERROR]", (error as Error).message);
+    // Do NOT delete localFilePath here so local storage fallback can preserve the file!
     return null;
   }
 };

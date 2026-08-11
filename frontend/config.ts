@@ -1,4 +1,4 @@
-// API base URL — set VITE_API_URL in your .env to override in production
-// Default fallback matches the backend PORT=8500 in backend/.env
+// Use relative path in dev so Vite proxy handles routing to backend (port 8500).
+// In production override via VITE_API_URL env var.
 export const api_url: string =
-  import.meta.env.VITE_API_URL ?? "http://localhost:8500/api/v1";
+  import.meta.env.VITE_API_URL ?? "/api/v1";

@@ -2,10 +2,13 @@ import express, { Application, Request, Response, NextFunction } from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import rateLimit from "express-rate-limit";
+import path from "path";
+import { fileURLToPath } from "url";
 import { PRODUCTION_URL } from "./constants.js";
 import { ApiError } from "./utils/ApiError.js";
 import { logger } from "./utils/logger.js";
-// import passport from "./config/passport.js"; // OAuth disableds";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export const app: Application = express();
 
@@ -23,7 +26,10 @@ app.use(
 // ── Body parsers ──────────────────────────────────────────────────────────────
 app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ extended: true, limit: "50mb" }));
-app.use(express.static("public"));
+// Primary: C:\...\JOB-HUNTER-CURRENT\uploads  (project root — where new files land)
+app.use("/uploads", express.static(path.resolve(__dirname, "../../uploads")));
+// Fallback: C:\...\JOB-HUNTER-CURRENT\backend\uploads  (where old files may have been saved)
+app.use("/uploads", express.static(path.resolve(__dirname, "../uploads")));
 app.use(cookieParser());
 
 // ── Passport (OAuth) — disabled until OAuth credentials are configured ────────
@@ -117,10 +123,14 @@ app.use((_req: Request, res: Response) => {
 app.use((err: ApiError, _req: Request, res: Response, _next: NextFunction) => {
   const statusCode = err.statusCode ?? 500;
 
-  logger.error(`[${statusCode}] ${err.message}`, {
-    stack:  err.stack,
-    errors: err.errors,
-  });
+  if (statusCode >= 500) {
+    logger.error(`[${statusCode}] ${err.message}`, {
+      stack:  err.stack,
+      errors: err.errors,
+    });
+  } else {
+    logger.warn(`[${statusCode}] ${err.message}`);
+  }
 
   res.status(statusCode).json({
     statusCode,

@@ -30,7 +30,8 @@ export const userService = {
   updateUserProfile,
   addSkill,
   removeSkill,
-  updateResume,
+  uploadResumeFile,
+  deleteResume,
   saveJob,
   applyForJob,
   removeSavedJob,
@@ -38,10 +39,28 @@ export const userService = {
   getJobMatchScore,
   scoreResume,
   getProfileGapAnalysis,
+  forgotPassword,
+  resetPassword,
 };
 
 async function login(payload: LoginPayload): Promise<ApiResponse<{ accessToken: string; refreshToken: string }>> {
-  return apiCall("post", "/users/login", payload);
+  const response: any = await apiCall("post", "/users/login", payload);
+  // Store tokens for subsequent authenticated requests
+  if (response?.data?.accessToken) {
+    localStorage.setItem("accessToken", response.data.accessToken);
+  }
+  if (response?.data?.refreshToken) {
+    localStorage.setItem("refreshToken", response.data.refreshToken);
+  }
+  return response;
+}
+
+async function forgotPassword(email: string): Promise<ApiResponse<{ resetUrl?: string }>> {
+  return apiCall("post", "/users/forgot-password", { email });
+}
+
+async function resetPassword(payload: { token: string; newPassword: string }): Promise<ApiResponse<void>> {
+  return apiCall("post", "/users/reset-password", payload);
 }
 
 async function signup(payload: SignupPayload): Promise<ApiResponse<void>> {
@@ -49,6 +68,9 @@ async function signup(payload: SignupPayload): Promise<ApiResponse<void>> {
 }
 
 async function logout(): Promise<ApiResponse<void>> {
+  // Clear stored tokens before calling logout endpoint
+  localStorage.removeItem("accessToken");
+  localStorage.removeItem("refreshToken");
   return apiCall("get", "/users/logout");
 }
 
@@ -76,8 +98,12 @@ async function removeSkill(skill: string): Promise<ApiResponse<void>> {
   return apiCall("post", "/users/remove-skill", { skill });
 }
 
-async function updateResume(resume: string): Promise<ApiResponse<void>> {
-  return apiCall("post", "/users/resume", { resume });
+async function uploadResumeFile(formData: FormData): Promise<ApiResponse<void>> {
+  return apiCall("post", "/users/resume", formData);
+}
+
+async function deleteResume(): Promise<ApiResponse<void>> {
+  return apiCall("delete", "/users/resume");
 }
 
 async function saveJob(id: string): Promise<ApiResponse<void>> {

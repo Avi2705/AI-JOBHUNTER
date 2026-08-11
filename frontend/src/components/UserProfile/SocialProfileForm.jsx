@@ -1,126 +1,149 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import SubmissionButton from "../Common/Buttons/SubmissionButton";
-import InputField from "../Common/FormComponents/InputField";
 import { userService } from "../../services/userService";
+import useUpdateUserData from "../../hooks/useUpdateUserData";
+import { toast } from "react-hot-toast";
+import { Globe } from "lucide-react";
+import { Linkedin, Twitter, Github } from "../ui/Icons";
+
+const FIELDS = [
+  {
+    key: "website",
+    name: "website",
+    label: "Website / Portfolio",
+    placeholder: "https://yoursite.dev",
+    icon: <Globe size={14} />,
+  },
+  {
+    key: "linkedin",
+    name: "linkedin",
+    label: "LinkedIn",
+    placeholder: "https://linkedin.com/in/username",
+    icon: <Linkedin size={14} />,
+  },
+  {
+    key: "twitter",
+    name: "twitter",
+    label: "Twitter / X",
+    placeholder: "https://twitter.com/username",
+    icon: <Twitter size={14} />,
+  },
+  {
+    key: "github",
+    name: "github",
+    label: "GitHub",
+    placeholder: "https://github.com/username",
+    icon: <Github size={14} />,
+  },
+];
 
 function SocialProfileForm({ userData }) {
-  const initialFormData = {
-    website: userData?.userProfile?.socialProfiles?.portfolioWebsite || "",
-    linkedin: userData?.userProfile?.socialProfiles?.linkedin || "",
-    twitter: userData?.userProfile?.socialProfiles?.twitter || "",
-    github: userData?.userProfile?.socialProfiles?.github || "",
-  };
+  const updateUserData = useUpdateUserData();
 
-  const [formData, setFormData] = useState(initialFormData);
-  const [isChanged, setIsChanged] = useState(false);
-  const [updating, setUpdating] = useState(null);
+  const getProfiles = useCallback((data) => ({
+    website:  data?.userProfile?.socialProfiles?.portfolioWebsite ?? "",
+    linkedin: data?.userProfile?.socialProfiles?.linkedin         ?? "",
+    twitter:  data?.userProfile?.socialProfiles?.twitter          ?? "",
+    github:   data?.userProfile?.socialProfiles?.github           ?? "",
+  }), []);
+
+  const [saved,    setSaved]    = useState(() => getProfiles(userData));
+  const [formData, setFormData] = useState(() => getProfiles(userData));
+  const [changed,  setChanged]  = useState(false);
+  const [updating, setUpdating] = useState(false);
+
   useEffect(() => {
     if (userData) {
-      setFormData({
-        ...formData,
-        website: userData?.userProfile?.socialProfiles?.portfolioWebsite || "",
-        linkedin: userData?.userProfile?.socialProfiles?.linkedin || "",
-        twitter: userData?.userProfile?.socialProfiles?.twitter || "",
-        github: userData?.userProfile?.socialProfiles?.github || "",
-      });
+      const p = getProfiles(userData);
+      setSaved(p);
+      setFormData(p);
+      setChanged(false);
     }
-  }, [userData]);
+  }, [userData, getProfiles]);
 
   useEffect(() => {
-    setIsChanged(JSON.stringify(formData) !== JSON.stringify(initialFormData));
-  }, [formData]);
+    setChanged(JSON.stringify(formData) !== JSON.stringify(saved));
+  }, [formData, saved]);
 
-  const handleInputChange = (e) => {
+  const handleChange = useCallback((e) => {
     const { name, value } = e.target;
-    setFormData({ ...formData, [name]: value });
+    setFormData((prev) => ({ ...prev, [name]: value }));
+  }, []);
+
+  const ensureUrl = (val) => {
+    if (!val?.trim()) return undefined;
+    return val.trim().startsWith("http") ? val.trim() : `https://${val.trim()}`;
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
-    // Only send non-empty social URLs; prepend https:// if missing protocol
-    const ensureUrl = (val) => {
-      if (!val?.trim()) return undefined;
-      return val.startsWith("http") ? val.trim() : `https://${val.trim()}`;
-    };
-
-    const data = {
-      socialProfiles: {
-        portfolioWebsite: ensureUrl(formData.website),
-        linkedin:         ensureUrl(formData.linkedin),
-        twitter:          ensureUrl(formData.twitter),
-        github:           ensureUrl(formData.github),
-      },
-    };
-
-    // Remove undefined keys so Zod doesn't see them
-    Object.keys(data.socialProfiles).forEach((k) => {
-      if (data.socialProfiles[k] === undefined) delete data.socialProfiles[k];
-    });
+    setUpdating(true);
     try {
-      setUpdating(true);
+      const data = {
+        socialProfiles: {
+          portfolioWebsite: ensureUrl(formData.website),
+          linkedin:         ensureUrl(formData.linkedin),
+          twitter:          ensureUrl(formData.twitter),
+          github:           ensureUrl(formData.github),
+        },
+      };
+      // Remove undefined keys
+      Object.keys(data.socialProfiles).forEach((k) => {
+        if (data.socialProfiles[k] === undefined) delete data.socialProfiles[k];
+      });
+
       const res = await userService.updateUserProfile(data);
-      if (res.statusCode === 200) {
-        setIsChanged(false);
+      if (res?.statusCode === 200 || res?.data) {
+        await updateUserData();
+        setSaved(formData);
+        setChanged(false);
+        toast.success("Social profiles updated! 🔗");
       }
-      setUpdating(false);
-    } catch (error) {
-      console.log(error);
+    } catch (err) {
+      toast.error(err?.message || "Failed to update social profiles");
+    } finally {
       setUpdating(false);
     }
   };
 
   const handleCancel = () => {
-    setFormData(initialFormData);
-    console.log(formData);
+    setFormData(saved);
+    setChanged(false);
   };
+
   return (
-    <div>
-      <form onSubmit={handleSubmit}>
-        <InputField
-          label="Website / Portfolio"
-          id="website"
-          value={formData.website}
-          onChange={handleInputChange}
-          isRequired={false}
-          icon={<i className="fa-solid fa-globe"></i>}
-          placeholder={"https://"}
-        />
-        <InputField
-          label="Linkedin"
-          id="linkedin"
-          value={formData.linkedin}
-          onChange={handleInputChange}
-          isRequired={false}
-          icon={<i className="fa-brands fa-linkedin-in"></i>}
-          placeholder={"https://www.linkedin.com/in/username"}
-        />
-        <InputField
-          label="Twitter"
-          id="twitter"
-          value={formData.twitter}
-          onChange={handleInputChange}
-          isRequired={false}
-          icon={<i className="fa-brands fa-twitter"></i>}
-          placeholder={"https://twitter.com/username"}
-        />
-        <InputField
-          label="GitHub"
-          id="github"
-          value={formData.github}
-          onChange={handleInputChange}
-          isRequired={false}
-          placeholder={"https://github.com/username"}
-          icon={<i className="fa-brands fa-github"></i>}
-        />
-        {isChanged && (
-          <div className="flex gap-6 my-4 justify-end">
-            <SubmissionButton type="button" onClick={handleCancel} variant="secondary" label="Cancel" />
-            <SubmissionButton type="submit" onClick={handleSubmit} variant="primary" label={updating ? "Saving..." : "Save"} />
-          </div>
-        )}
-      </form>
-    </div>
+    <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column" }}>
+      {FIELDS.map((field) => (
+        <div className="profile-field" key={field.key}>
+          <label htmlFor={field.key} className="profile-label">
+            <span style={{ color: "#818cf8" }}>{field.icon}</span>
+            {field.label}
+          </label>
+          <input
+            type="url"
+            id={field.key}
+            name={field.name}
+            value={formData[field.key]}
+            onChange={handleChange}
+            placeholder={field.placeholder}
+            className="profile-input"
+          />
+        </div>
+      ))}
+
+      {changed && (
+        <div style={{ display: "flex", gap: 12, justifyContent: "flex-end", paddingTop: 8 }}>
+          <SubmissionButton type="button" onClick={handleCancel} variant="secondary" label="Reset" />
+          <SubmissionButton
+            type="submit"
+            variant="primary"
+            label={updating ? "Saving…" : "Save Changes"}
+            loading={updating}
+            disabled={updating}
+          />
+        </div>
+      )}
+    </form>
   );
 }
 

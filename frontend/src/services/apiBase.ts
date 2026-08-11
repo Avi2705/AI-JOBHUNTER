@@ -16,6 +16,12 @@ export async function apiCall<T = unknown>(
 ): Promise<T> {
   const requestConfig: AxiosRequestConfig = { method, url, ...config };
 
+  // Attach Authorization header if access token is stored
+  const token = localStorage.getItem("accessToken");
+  if (token) {
+    requestConfig.headers = { ...(requestConfig.headers || {}), Authorization: `Bearer ${token}` };
+  }
+
   if (data !== null) {
     if (method === "get") {
       requestConfig.params = data;
@@ -31,7 +37,10 @@ export async function apiCall<T = unknown>(
     if (axios.isAxiosError(error)) {
       const status = error.response?.status;
       // Don't log 401s — they are expected on public pages (no token)
-      if (status !== 401) {
+      if (status === 401) {
+        localStorage.removeItem("accessToken");
+        localStorage.removeItem("refreshToken");
+      } else {
         console.error("API Error:", error.response?.data ?? error.message);
       }
       throw (

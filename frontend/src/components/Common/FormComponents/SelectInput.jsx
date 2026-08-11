@@ -1,31 +1,35 @@
 import React from "react";
 
-function SelectInput({
-  label,
-  id,
-  value,
-  onChange,
-  options,
-  isRequired,
-  optgroup,
-  className,
-  description,
-}) {
+function SelectInput(props = {}) {
+  const {
+    label,
+    id,
+    name,
+    value,
+    onChange,
+    options = [],
+    isRequired = false,
+    optgroup = false,
+    className = "",
+    description = "",
+  } = props;
+  const fieldName = name ?? id;
+
   return (
-    <div className={`${className}`}>
-      <label htmlFor={id} className="block font-medium">
+    <div className={`profile-field ${className ?? ""}`}>
+      <label htmlFor={id} className="profile-label">
         {label}
-        {isRequired && <span className="text-gray-500">*</span>}
+        {isRequired && <span className="text-red-400 ml-0.5">*</span>}
       </label>
       {description && (
-        <span className="text-gray-500 text-sm ml-1.5 ">{description}</span>
+        <span className="text-slate-400 text-xs mt-0.5">{description}</span>
       )}
       <select
         id={id}
-        name={id}
-        value={value}
+        name={fieldName}
+        value={value ?? ""}
         onChange={onChange}
-        className="w-full p-2 rounded-sm border border-gray-400 my-2 overflow-auto"
+        className="profile-input profile-select"
         required={isRequired}
       >
         {optgroup

@@ -1,237 +1,171 @@
-import React, { useEffect, useState } from "react";
-import SubmissionButton from "../../components/Common/Buttons/SubmissionButton";
+import React, { useState, useCallback, useEffect } from "react";
 import InputField from "../Common/FormComponents/InputField";
-import TextArea from "../Common/FormComponents/TextArea";
-import CompanySearch from "../Common/CompanySearch";
-import Checkbox from "../Common/FormComponents/Checkbox";
 import { userService } from "../../services/userService";
+import SubmissionButton from "../Common/Buttons/SubmissionButton";
+import { toast } from "react-hot-toast";
 import { useSelector } from "react-redux";
 import useUpdateUserData from "../../hooks/useUpdateUserData";
+import { Calendar, Briefcase, X } from "lucide-react";
 
-function WorkExperienceForm({
-  setShowAddWorkExperience,
-  data,
-  setWorkExperienceFormData,
-}) {
-  const { userData } = useSelector((store) => store.auth);
-  const updateUser = useUpdateUserData();
+// Expected shape of a work experience entry
+// { company, role, startDate, endDate, description, currentlyWorking }
+function WorkExperienceForm({ setShowAddWorkExperience, data, setWorkExperienceFormData }) {
+  const { userData } = useSelector((s) => s.auth);
+  const updateUserData = useUpdateUserData();
 
-  const initialFormData = {
-    companyName: "",
-    companyLogo: "",
-    companyDomain: "",
-    title: "",
-    startDate: "",
-    endDate: "",
-    current: null,
-    description: "",
-  };
+  const initForm = useCallback((d) => ({
+    company: d?.company || "",
+    role: d?.role || "",
+    startDate: d?.startDate ? String(d.startDate).split("T")[0] : "",
+    endDate: d?.endDate ? String(d.endDate).split("T")[0] : "",
+    description: d?.description || "",
+    currentlyWorking: Boolean(d?.currentlyWorking),
+  }), []);
 
-  const [formData, setFormData] = useState(initialFormData);
-  const [showDropdown, setShowDropdown] = useState(true);
-  const [saving, setSaving] = useState(null);
+  const [form, setForm] = useState(() => initForm(data));
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (data) {
-      updateFormData(data);
-    }
-  }, [data]);
+    if (data) setForm(initForm(data));
+  }, [data, initForm]);
 
-  const updateFormData = (data) => {
-    const { company, jobTitle, description, startMonth, endMonth, currentJob } =
-      data;
-    setFormData({
-      companyName: company?.name || "",
-      companyLogo: company?.logoUrl || "",
-      companyDomain: company?.domain || "",
-      title: jobTitle || "",
-      description: description || "",
-      startDate: startMonth || "",
-      endDate: endMonth || "",
-      current: currentJob || null,
-    });
-  };
-
-  const handleInputChange = (e) => {
-    const { name, value } = e.target;
-    setFormData({ ...formData, [name]: value });
-  };
-
-  const handleDropdown = (item) => {
-    handleCompanyInput(item);
-    setShowDropdown(!showDropdown);
-  };
-
-  const handleCompanyInput = (company) => {
-    const { name, logo, domain } = company;
-    setFormData({
-      ...formData,
-      companyName: name,
-      companyLogo: logo || "",
-      companyDomain: domain || "",
-    });
-  };
+  const handleChange = useCallback((e) => {
+    const { name, value, type, checked } = e.target;
+    setForm((prev) => ({
+      ...prev,
+      [name]: type === "checkbox" ? checked : value,
+    }));
+  }, []);
 
   const handleCancel = () => {
     setShowAddWorkExperience(false);
-    setWorkExperienceFormData(initialFormData);
+    setWorkExperienceFormData(null);
   };
 
-  const handleFormSubmit = async (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setSaving(true);
-    const { userProfile } = userData;
-    let update = null;
-
-    if (data) {
-      update = updateExistingWorkExperience(userProfile);
-    } else {
-      update = addNewWorkExperience(userProfile);
-    }
-
     try {
-      const res = await userService.updateUserProfile(update);
-      setSaving(false);
-      if (res.statusCode === 200) {
-        updateUser();
-        setShowAddWorkExperience(false);
-        setWorkExperienceFormData(initialFormData);
-      }
-    } catch (error) {
-      console.log(error);
-      setSaving(false);
-    }
-  };
-
-  const updateExistingWorkExperience = (userProfile) => {
-    const workExperienceCopy = [...userProfile.workExperience];
-    const indexToUpdate = workExperienceCopy.findIndex(
-      (experience) =>
-        experience.jobTitle === data.jobTitle &&
-        experience.company.name === data.company.name
-    );
-
-    if (indexToUpdate !== -1) {
-      workExperienceCopy[indexToUpdate] = {
-        jobTitle: formData.title,
-        company: {
-          name: formData.companyName,
-          logoUrl: formData.companyLogo,
-          domain: formData.companyDomain,
-        },
-        startMonth: formData.startDate,
-        endMonth: formData.endDate,
-        currentJob: formData.current,
-        description: formData.description,
+      const newEntry = {
+        company: form.company,
+        role: form.role,
+        startDate: form.startDate,
+        endDate: form.currentlyWorking ? null : form.endDate,
+        description: form.description,
+        currentlyWorking: form.currentlyWorking,
       };
+
+      const existing = userData?.userProfile?.workExperience ?? [];
+      const updated = data ? // editing existing entry
+        existing.map((item) => (item.id === data.id ? newEntry : item))
+        : [...existing, newEntry];
+
+      const res = await userService.updateUserProfile({ workExperience: updated });
+      if (res?.statusCode === 200 || res?.data) {
+        await updateUserData();
+        toast.success("Work experience saved! 🚀");
+        setShowAddWorkExperience(false);
+        setWorkExperienceFormData(null);
+      }
+    } catch (err) {
+      toast.error(err?.message || "Failed to save work experience");
+    } finally {
+      setSaving(false);
     }
-
-    return { workExperience: workExperienceCopy };
-  };
-
-  const addNewWorkExperience = (userProfile) => {
-    const updatedWorkExperience = [
-      ...userProfile.workExperience,
-      {
-        jobTitle: formData.title,
-        company: {
-          name: formData.companyName,
-          logoUrl: formData.companyLogo,
-          domain: formData.companyDomain,
-        },
-        startMonth: formData.startDate,
-        endMonth: formData.endDate,
-        currentJob: formData.current,
-        description: formData.description,
-      },
-    ];
-
-    return { workExperience: updatedWorkExperience };
   };
 
   return (
-    <div className="bg-gray-100 p-5">
-      <form className="flex flex-col gap-2.5" onSubmit={handleFormSubmit}>
-        <div>
-          <div className={showDropdown ? "" : "hidden"}>
-            <CompanySearch
-              handleDropdown={handleDropdown}
-              companyName={formData?.companyName}
-            />
-          </div>
-          <div className={!showDropdown ? "" : "hidden"}>
-            <label className="font-medium flex gap-2">
-              Company
-              <span className="text-gray-500">*</span>
-            </label>
-            <div className="flex justify-between items-center my-1 p-2 bg-white rounded-md shadow-sm border">
-              <div className="flex items-center ">
-                <img
-                  src={formData.companyLogo}
-                  alt={formData.companyName}
-                  className="w-10 h-10 rounded-full mr-3"
-                />
-                <span className="font-semibold">{formData.companyName}</span>
-              </div>
-              <i
-                className="fa-solid fa-x text-gray-400 hover:cursor-pointer mr-3 text-xs"
-                onClick={() => handleDropdown({ name: "", logo: "" })}
-              ></i>
-            </div>
-          </div>
-        </div>
-        <div>
-          <InputField
-            label="Title"
-            id="title"
-            name="title"
-            onChange={handleInputChange}
-            value={formData.title}
-            isRequired={true}
-            placeholder="SDE 1"
-          />
-        </div>
-        <div>
-          <InputField
-            label="Start Date (Month/Year)"
-            type="month"
-            id="startDate"
+    <form onSubmit={handleSubmit} className="gaming-card" style={{ padding: 16, marginBottom: 12 }}>
+      <div className="profile-field">
+        <label htmlFor="company" className="profile-label">
+          <Briefcase size={13} style={{ color: "#818cf8" }} /> Company
+        </label>
+        <input
+          id="company"
+          name="company"
+          value={form.company || ""}
+          onChange={handleChange}
+          placeholder="Acme Corp"
+          className="profile-input"
+          required
+        />
+      </div>
+      <div className="profile-field">
+        <label htmlFor="role" className="profile-label">
+          <Briefcase size={13} style={{ color: "#818cf8" }} /> Role / Title
+        </label>
+        <input
+          id="role"
+          name="role"
+          value={form.role || ""}
+          onChange={handleChange}
+          placeholder="Senior Engineer"
+          className="profile-input"
+          required
+        />
+      </div>
+      <div className="profile-field">
+        <label className="profile-label">
+          <Calendar size={13} style={{ color: "#818cf8" }} /> Period
+        </label>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+          <input
+            type="date"
             name="startDate"
-            value={formData.startDate}
-            onChange={handleInputChange}
-            isRequired={true}
+            value={form.startDate || ""}
+            onChange={handleChange}
+            className="profile-input"
+            required
           />
+          {form.currentlyWorking ? (
+            <input
+              type="text"
+              disabled
+              readOnly
+              value="Present"
+              className="profile-input"
+            />
+          ) : (
+            <input
+              type="date"
+              name="endDate"
+              value={form.endDate || ""}
+              onChange={handleChange}
+              className="profile-input"
+            />
+          )}
         </div>
-
-        <div>
-          <InputField
-            label="End Date (Month/Year)"
-            type="month"
-            id="endDate"
-            name="endDate"
-            value={formData.endDate}
-            onChange={handleInputChange}
-            isRequired={true}
-          />
+        <div style={{ marginTop: 4 }}>
+          <label style={{ display: "flex", alignItems: "center", gap: 4, fontSize: "0.78rem", color: "var(--text-muted)" }}>
+            <input
+              type="checkbox"
+              name="currentlyWorking"
+              checked={form.currentlyWorking}
+              onChange={handleChange}
+            />
+            I currently work here
+          </label>
         </div>
-        <div className="ml-2">
-          <Checkbox label="I currently work here" id="current" name="current" />
-        </div>
-        <div>
-          <TextArea
-            label="Description"
-            id="description"
-            value={formData.description}
-            onChange={handleInputChange}
-            placeholder="Description"
-          />
-        </div>
-        <div className="flex gap-6 my-4 justify-end">
-          <SubmissionButton type="button" onClick={handleCancel} variant="secondary" label="Cancel" />
-          <SubmissionButton type="submit" onClick={handleFormSubmit} variant="primary" label={saving ? "Saving..." : "Save"} loading={saving} />
-        </div>
-      </form>
-    </div>
+      </div>
+      <div className="profile-field">
+        <label htmlFor="description" className="profile-label">
+          Description / Achievements
+        </label>
+        <textarea
+          id="description"
+          name="description"
+          rows={3}
+          value={form.description}
+          onChange={handleChange}
+          placeholder="Implemented X, led Y, improved Z…"
+          className="profile-textarea"
+        />
+      </div>
+      <div style={{ display: "flex", justifyContent: "flex-end", gap: 12, marginTop: 8 }}>
+        <SubmissionButton type="button" onClick={handleCancel} variant="secondary" label="Cancel" />
+        <SubmissionButton type="submit" variant="primary" label={saving ? "Saving…" : "Save"} loading={saving} disabled={saving} />
+      </div>
+    </form>
   );
 }
 

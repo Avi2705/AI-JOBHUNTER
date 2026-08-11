@@ -1,14 +1,15 @@
 import React from "react";
 import SubmissionButton from "../Buttons/SubmissionButton";
 
-function DynamicInputForm({
-  label,
-  description,
-  placeholder,
-  name,
-  values,
-  handleInputChange,
-}) {
+function DynamicInputForm(props = {}) {
+  const {
+    label,
+    description = "",
+    placeholder = "",
+    name,
+    values = [],
+    handleInputChange,
+  } = props;
   const handleAddFields = () => {
     handleInputChange(name, values.length, { target: { value: "" } });
   };

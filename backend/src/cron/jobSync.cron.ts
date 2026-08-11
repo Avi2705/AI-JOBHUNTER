@@ -18,8 +18,8 @@ const runSync = async (trigger = "scheduled"): Promise<void> => {
 };
 
 export const startJobSyncScheduler = (): void => {
-  cron.schedule("0 8 * * *",  () => runSync("8:00 AM"),  { scheduled: true, timezone: "Asia/Kolkata" });
-  cron.schedule("0 20 * * *", () => runSync("8:00 PM"),  { scheduled: true, timezone: "Asia/Kolkata" });
+  cron.schedule("0 8 * * *",  () => runSync("8:00 AM"),  { timezone: "Asia/Kolkata" });
+  cron.schedule("0 20 * * *", () => runSync("8:00 PM"),  { timezone: "Asia/Kolkata" });
   console.log("✅ Job sync scheduler started — runs at 8:00 AM and 8:00 PM IST");
 };
 

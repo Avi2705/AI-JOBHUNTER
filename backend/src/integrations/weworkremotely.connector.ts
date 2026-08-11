@@ -48,5 +48,18 @@ const extractCDATA = (xml: string, tag: string): string => {
   const m = xml.match(new RegExp(`<${tag}>\\s*<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>\\s*</${tag}>`));
   return m ? m[1].trim() : "";
 };
-const stripHtml = (html: string): string =>
-  html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 2000);
+const stripHtml = (html: string): string => {
+  if (!html) return "";
+  return html
+    .replace(/<br\s*[\/]?>/gi, "\n")
+    .replace(/<\/(p|div|h1|h2|h3|h4|h5|h6|li|tr)>/gi, "\n")
+    .replace(/<li[^>]*>/gi, "• ")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/\n\s*\n/g, "\n\n")
+    .trim();
+};

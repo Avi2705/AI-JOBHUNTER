@@ -1,7 +1,6 @@
-import React, { useEffect } from "react";
-import { Navigate } from "react-router-dom";
-import { useAppDispatch, useAppSelector } from "../store/hooks";
-import { setLoading } from "../store/authSlice";
+import React from "react";
+import { Navigate, useLocation } from "react-router-dom";
+import { useAppSelector } from "../store/hooks";
 
 interface Props {
   children: React.ReactNode;
@@ -13,12 +12,7 @@ interface Props {
 
 export default function PrivateRoutes({ children, role, fallback = "/" }: Props) {
   const { userData, isLoading } = useAppSelector((s) => s.auth);
-  const dispatch = useAppDispatch();
-
-  useEffect(() => {
-    const id = setTimeout(() => { if (isLoading) dispatch(setLoading(false)); }, 500);
-    return () => clearTimeout(id);
-  }, [isLoading, dispatch]);
+  const location = useLocation();
 
   if (isLoading) {
     return (
@@ -28,8 +22,8 @@ export default function PrivateRoutes({ children, role, fallback = "/" }: Props)
     );
   }
 
-  // Not logged in → go to login
-  if (!userData) return <Navigate to="/login" replace />;
+  // Not logged in → go to login while preserving the original destination
+  if (!userData) return <Navigate to="/login" replace state={{ from: location }} />;
 
   // Logged in but wrong role → redirect to fallback
   if (role && userData.role !== role) {
