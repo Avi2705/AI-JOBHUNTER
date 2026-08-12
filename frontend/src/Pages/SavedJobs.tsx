@@ -47,26 +47,26 @@ export default function SavedJobs() {
   };
 
   return (
-    <div className="min-h-screen bg-[#080818] pt-20 pb-16">
+    <div className="min-h-screen bg-[#FFFFFF] pt-20 pb-16">
       {/* Header Banner */}
-      <div className="border-b border-white/10 bg-slate-900/60 backdrop-blur-xl py-10 px-4 mb-8">
+      <div className="border-b border-slate-200 bg-[#F8FAFC] py-10 px-4 mb-8">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 text-xs font-semibold mb-2">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F59E0B]/15 border border-[#F59E0B]/40 text-[#EA580C] text-xs font-bold mb-2">
               <Bookmark size={14} />
               Saved Job Wishlist
             </div>
-            <h1 className="text-3xl font-display font-bold text-white">
-              My Saved <span className="gradient-text">Jobs</span>
+            <h1 className="text-3xl font-display font-bold text-[#0F172A]">
+              My Saved <span className="text-[#EA580C]">Jobs</span>
             </h1>
-            <p className="text-surface-400 text-sm mt-1">
+            <p className="text-[#334155] text-sm mt-1">
               {jobs.length > 0 ? `${jobs.length} bookmarked opportunities` : "Track opportunities you want to apply for."}
             </p>
           </div>
 
           <button
             onClick={() => navigate("/jobs")}
-            className="btn-neon px-6 py-2.5 flex items-center gap-2 text-xs"
+            className="btn-neon px-6 py-2.5 flex items-center gap-2 text-xs font-bold"
           >
             <Search size={14} />
             Explore More Jobs

@@ -122,39 +122,38 @@ export default function Navbar() {
     <nav
       className={`fixed top-0 left-0 w-full z-50 transition-all duration-300 ${
         scrolled
-          ? "bg-[#080818]/90 backdrop-blur-xl border-b border-white/8 shadow-[0_4px_30px_rgba(0,0,0,0.4)]"
-          : "bg-[#080818]/70 backdrop-blur-md border-b border-white/5"
+          ? "bg-white/95 backdrop-blur-xl border-b border-slate-200 shadow-sm"
+          : "bg-white/90 backdrop-blur-md border-b border-slate-200"
       }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
 
-          {/* Logo — always identical regardless of theme */}
+          {/* Logo — strict 3-color system */}
           <Link to="/" className="flex items-center gap-2.5 shrink-0 group">
             <div className="relative">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-700 flex items-center justify-center shadow-lg group-hover:shadow-[0_0_20px_rgba(79,70,229,0.5)] transition-shadow duration-300">
-                <Briefcase size={16} className="text-white" strokeWidth={2.5} />
+              <div className="w-9 h-9 rounded-xl bg-[#F59E0B] flex items-center justify-center shadow-md group-hover:bg-[#EA580C] transition-colors duration-200">
+                <Briefcase size={16} className="text-[#0F172A]" strokeWidth={2.5} />
               </div>
-              <div className="absolute -inset-0.5 rounded-xl bg-indigo-500/20 blur-sm opacity-0 group-hover:opacity-100 transition-opacity -z-10" />
             </div>
             <div className="hidden sm:flex flex-col leading-none">
-              <span className="font-display font-bold text-[15px] tracking-tight text-white">
-                AI <span className="gradient-text">Job Hunter</span>
+              <span className="font-display font-bold text-[15px] tracking-tight text-[#0F172A]">
+                AI <span className="text-[#EA580C]">Job Hunter</span>
               </span>
             </div>
           </Link>
 
           {/* ── Desktop nav links ─────────────────────────── */}
           <div className="hidden md:flex items-center gap-1">
-            {navLinks.map((l) => (
+          {navLinks.map((l) => (
               <NavLink
                 key={l.path}
                 to={l.path}
                 className={({ isActive }) =>
-                  `flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+                  `flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-[15px] font-medium transition-all duration-200 ${
                     isActive
-                      ? "text-indigo-300 bg-indigo-500/15 font-semibold"
-                      : "text-[#a0a0c8] hover:text-indigo-300 hover:bg-indigo-500/10"
+                      ? "text-[#EA580C] bg-[#F59E0B]/15 font-bold"
+                      : "text-[#334155] hover:text-[#EA580C] hover:bg-slate-100"
                   }`
                 }
               >
@@ -171,15 +170,15 @@ export default function Navbar() {
               <>
                 <Link
                   to="/login"
-                  className="hidden sm:flex items-center px-4 py-2 text-sm font-semibold text-[#a0a0c8] hover:text-indigo-300 hover:bg-indigo-500/10 rounded-lg transition-all duration-200"
+                  className="hidden sm:flex items-center px-4 py-2 text-[15px] font-semibold text-[#0F172A] hover:text-[#EA580C] hover:bg-slate-100 rounded-lg transition-all duration-200"
                 >
                   Sign In
                 </Link>
                 <Link
                   to="/signup"
-                  className="flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white rounded-xl btn-neon"
+                  className="flex items-center gap-1.5 px-4 py-2 text-[15px] font-bold text-[#0F172A] rounded-xl bg-[#F59E0B] hover:bg-[#EA580C] hover:text-white shadow-sm transition-all duration-200"
                 >
-                  <Sparkles size={13} strokeWidth={2.5} />
+                  <Sparkles size={14} strokeWidth={2.5} />
                   Get Started
                 </Link>
               </>
@@ -189,14 +188,14 @@ export default function Navbar() {
                   onClick={() => setDropOpen((p) => !p)}
                   className={`flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-xl border transition-all duration-200 ${
                     dropOpen
-                      ? "border-indigo-500/40 bg-indigo-500/10"
-                      : "border-white/8 hover:border-indigo-500/30 hover:bg-white/5"
+                      ? "border-[#F59E0B] bg-[#F59E0B]/10 text-[#0F172A]"
+                      : "border-slate-200 bg-white hover:border-[#F59E0B] hover:bg-slate-50 text-[#0F172A]"
                   }`}
                   aria-expanded={dropOpen}
                   aria-label="Profile menu"
                 >
                   {/* Avatar */}
-                  <div className="w-7 h-7 rounded-lg overflow-hidden ring-1 ring-indigo-500/30 flex-shrink-0 bg-indigo-900/60 flex items-center justify-center">
+                  <div className="w-7 h-7 rounded-lg overflow-hidden ring-1 ring-slate-200 flex-shrink-0 bg-[#F1F5F9] flex items-center justify-center">
                     {avatarSrc && !navImgErr ? (
                       <img
                         src={avatarSrc}
@@ -205,31 +204,31 @@ export default function Navbar() {
                         onError={() => setNavImgErr(true)}
                       />
                     ) : (
-                      <span className="text-xs font-bold text-indigo-300 select-none">{avatarInitial}</span>
+                      <span className="text-xs font-bold text-[#EA580C] select-none">{avatarInitial}</span>
                     )}
                   </div>
-                  <span className="hidden lg:block text-sm font-semibold text-[#e0e7ff] max-w-[110px] truncate">
+                  <span className="hidden lg:block text-sm font-semibold text-[#0F172A] max-w-[110px] truncate">
                     {displayName}
                   </span>
                   <ChevronDown
                     size={13}
-                    className={`text-[#5a5a80] transition-transform duration-200 ${dropOpen ? "rotate-180" : ""}`}
+                    className={`text-[#64748B] transition-transform duration-200 ${dropOpen ? "rotate-180" : ""}`}
                   />
                 </button>
 
                 {/* Dropdown */}
                 {dropOpen && (
-                  <div className="absolute right-0 top-full mt-2.5 w-58 rounded-2xl border border-white/10 bg-[#0d0d24] shadow-[0_8px_40px_rgba(0,0,0,0.6),0_0_20px_rgba(79,70,229,0.1)] py-1.5 animate-scale-in z-50 overflow-hidden">
+                  <div className="absolute right-0 top-full mt-2.5 w-58 rounded-2xl border border-slate-200 bg-white shadow-xl py-1.5 animate-scale-in z-50 overflow-hidden">
                     {/* Accent top line */}
-                    <div className="h-px w-full bg-gradient-to-r from-transparent via-indigo-500/50 to-transparent mb-1" />
+                    <div className="h-0.5 w-full bg-[#F59E0B] mb-1" />
 
                     {/* User info */}
-                    <div className="px-4 py-3 border-b border-white/8">
-                      <p className="text-[10px] font-bold text-indigo-400/70 uppercase tracking-widest mb-1 capitalize">
+                    <div className="px-4 py-3 border-b border-slate-100">
+                      <p className="text-[12px] font-bold text-[#EA580C] uppercase tracking-widest mb-1 capitalize">
                         {userData?.role === "jobSeeker" ? "Job Seeker" : userData?.role}
                       </p>
-                      <p className="text-sm font-semibold text-white truncate">{displayName}</p>
-                      <p className="text-xs text-[#5a5a80] truncate mt-0.5">{userData?.email}</p>
+                      <p className="text-[15px] font-semibold text-[#0F172A] truncate">{displayName}</p>
+                      <p className="text-[14px] text-[#64748B] truncate mt-0.5">{userData?.email}</p>
                     </div>
 
                     <div className="py-1.5">
@@ -238,18 +237,18 @@ export default function Navbar() {
                           key={item.path}
                           to={item.path}
                           onClick={() => setDropOpen(false)}
-                          className="flex items-center gap-3 px-4 py-2.5 text-sm text-[#a0a0c8] hover:bg-indigo-500/10 hover:text-indigo-300 transition-colors"
+                          className="flex items-center gap-3 px-4 py-2.5 text-[15px] text-[#334155] hover:bg-[#F59E0B]/10 hover:text-[#EA580C] transition-colors"
                         >
-                          <span className="text-[#5a5a80]">{item.icon}</span>
+                          <span className="text-[#64748B]">{item.icon}</span>
                           {item.label}
                         </Link>
                       ))}
                     </div>
 
-                    <div className="border-t border-white/8 pt-1">
+                    <div className="border-t border-slate-100 pt-1">
                       <button
                         onClick={handleLogout}
-                        className="flex items-center gap-3 w-full px-4 py-2.5 text-sm text-rose-400 hover:bg-rose-500/10 transition-colors"
+                        className="flex items-center gap-3 w-full px-4 py-2.5 text-sm text-[#334155] hover:bg-slate-100 hover:text-[#EA580C] transition-colors"
                       >
                         <LogOut size={13} />
                         Sign Out
@@ -262,7 +261,7 @@ export default function Navbar() {
 
             {/* Mobile hamburger */}
             <button
-              className="md:hidden flex items-center justify-center w-9 h-9 rounded-lg text-[#a0a0c8] hover:text-indigo-300 hover:bg-indigo-500/10 transition-colors"
+              className="md:hidden flex items-center justify-center w-9 h-9 rounded-lg text-[#0F172A] hover:text-[#EA580C] hover:bg-slate-100 transition-colors"
               onClick={() => setMobileOpen((p) => !p)}
               ref={mobileRef}
               aria-label="Toggle menu"
@@ -275,7 +274,7 @@ export default function Navbar() {
 
       {/* ── Mobile menu ─────────────────────────────────────── */}
       {mobileOpen && (
-        <div className="md:hidden border-t border-white/8 bg-[#0d0d24]/95 backdrop-blur-xl animate-slide-down">
+        <div className="md:hidden border-t border-slate-200 bg-white/98 backdrop-blur-xl animate-slide-down">
           <div className="px-4 py-3 space-y-1">
             {navLinks.map((l) => (
               <NavLink
@@ -285,8 +284,8 @@ export default function Navbar() {
                 className={({ isActive }) =>
                   `flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all ${
                     isActive
-                      ? "text-indigo-300 bg-indigo-500/15 font-semibold"
-                      : "text-[#a0a0c8] hover:bg-indigo-500/10 hover:text-indigo-300"
+                      ? "text-[#F59E0B] bg-[#F59E0B]/10 font-semibold"
+                      : "text-white/80 hover:bg-white/5 hover:text-[#F59E0B]"
                   }`
                 }
               >
@@ -297,18 +296,18 @@ export default function Navbar() {
           </div>
 
           {!status && (
-            <div className="px-4 pb-4 flex gap-2 border-t border-white/8 pt-3">
+            <div className="px-4 pb-4 flex gap-2 border-t border-white/10 pt-3">
               <Link
                 to="/login"
                 onClick={() => setMobileOpen(false)}
-                className="flex-1 text-center px-4 py-2.5 text-sm font-semibold text-[#a0a0c8] border border-white/10 rounded-xl hover:bg-white/5 transition-colors"
+                className="flex-1 text-center px-4 py-2.5 text-sm font-semibold text-white border border-white/15 rounded-xl hover:bg-white/5 transition-colors"
               >
                 Sign In
               </Link>
               <Link
                 to="/signup"
                 onClick={() => setMobileOpen(false)}
-                className="flex-1 text-center px-4 py-2.5 text-sm font-semibold text-white rounded-xl btn-neon"
+                className="flex-1 text-center px-4 py-2.5 text-sm font-semibold text-[#0F172A] rounded-xl bg-[#F59E0B] hover:bg-[#D97706]"
               >
                 Get Started
               </Link>

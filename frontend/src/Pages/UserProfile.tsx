@@ -112,7 +112,7 @@ export default function UserProfile() {
   };
 
   return (
-    <div className="min-h-screen bg-[#080818] pt-20 pb-16">
+    <div className="min-h-screen bg-[#FFFFFF] pt-20 pb-16 text-[#0F172A]">
       <div className="max-w-5xl mx-auto px-4 sm:px-6">
         {/* Quick action buttons */}
         <div className="flex items-center justify-end gap-2 mb-3">
@@ -121,7 +121,7 @@ export default function UserProfile() {
               href={getResumeUrl(profile.resume, userData?._id)}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600/20 border border-indigo-500/30 text-indigo-300 text-xs font-semibold hover:bg-indigo-600/40 transition-all"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#F59E0B]/15 border border-[#F59E0B]/40 text-[#EA580C] text-xs font-bold hover:bg-[#F59E0B]/25 transition-all"
             >
               <FileText size={13} />
               View Resume
@@ -132,7 +132,7 @@ export default function UserProfile() {
               href={`/user/${userData._id}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600/20 border border-emerald-500/30 text-emerald-300 text-xs font-semibold hover:bg-emerald-600/40 transition-all"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 border border-slate-200 text-[#0F172A] text-xs font-semibold hover:border-[#F59E0B] hover:text-[#EA580C] transition-all"
             >
               <ExternalLink size={13} />
               Public Profile
@@ -152,13 +152,13 @@ export default function UserProfile() {
         })}
 
         {/* Navigation Tabs */}
-        <div className="gaming-card overflow-hidden mb-6">
-          <div className="tab-bar overflow-x-auto">
+        <div className="bg-[#FFFFFF] border border-slate-200 rounded-2xl overflow-hidden mb-6 shadow-sm">
+          <div className="tab-bar overflow-x-auto bg-[#FFFFFF] border-b border-slate-200">
             {TABS.map((t) => (
               <button
                 key={t.key}
                 onClick={() => setTab(t.key)}
-                className={`tab-btn ${tab === t.key ? "active" : ""}`}
+                className={`tab-btn ${tab === t.key ? "active text-[#EA580C]" : "text-[#64748B]"}`}
               >
                 {t.icon}
                 {t.label}
@@ -168,24 +168,24 @@ export default function UserProfile() {
           </div>
 
           {/* Tab Contents */}
-          <div className="p-6">
+          <div className="p-6 bg-[#FFFFFF]">
             {/* OVERVIEW TAB */}
             {tab === "overview" && (
               <div className="space-y-8 animate-fade-in">
                 {/* About Section */}
-                <div className="border-b border-white/10 pb-6">
-                  <h3 className="text-sm font-bold text-indigo-300 uppercase tracking-wider mb-3 flex items-center gap-2">
+                <div className="border-b border-slate-100 pb-6">
+                  <h3 className="text-sm font-bold text-[#EA580C] uppercase tracking-wider mb-3 flex items-center gap-2">
                     <User size={16} />
                     About & Bio
                   </h3>
-                  <p className="text-surface-300 text-sm leading-relaxed whitespace-pre-line">
+                  <p className="text-[#334155] text-sm leading-relaxed whitespace-pre-line font-medium">
                     {profile?.bio || "No summary added yet. Click 'Edit Profile' to add your professional bio."}
                   </p>
                 </div>
 
                 {/* Skills Section */}
-                <div className="border-b border-white/10 pb-6">
-                  <h3 className="text-sm font-bold text-indigo-300 uppercase tracking-wider mb-3 flex items-center gap-2">
+                <div className="border-b border-slate-100 pb-6">
+                  <h3 className="text-sm font-bold text-[#EA580C] uppercase tracking-wider mb-3 flex items-center gap-2">
                     <Award size={16} />
                     Technical Skills
                   </h3>
@@ -198,7 +198,7 @@ export default function UserProfile() {
                       ))}
                     </div>
                   ) : (
-                    <p className="text-xs text-surface-400 italic">No skills added yet.</p>
+                    <p className="text-xs text-[#64748B] italic">No skills added yet.</p>
                   )}
                 </div>
 
@@ -211,44 +211,66 @@ export default function UserProfile() {
                 />
 
                 {/* Work Experience */}
-                <div className="border-b border-white/10 pb-6">
-                  <h3 className="text-sm font-bold text-indigo-300 uppercase tracking-wider mb-4 flex items-center gap-2">
+                <div className="border-b border-slate-100 pb-6">
+                  <h3 className="text-sm font-bold text-[#EA580C] uppercase tracking-wider mb-4 flex items-center gap-2">
                     <Briefcase size={16} />
                     Work Experience
                   </h3>
                   {profile?.workExperience && profile.workExperience.length > 0 ? (
                     <div className="space-y-3">
-                      {profile.workExperience.map((exp: any, idx: number) => (
-                        <div key={idx} className="exp-card">
-                          <h4 className="font-bold text-white text-sm">{exp.jobTitle || "Role Title"}</h4>
-                          <p className="text-xs text-indigo-300">{exp.company?.name || "Company Name"}</p>
-                          {exp.description && (
-                            <p className="text-xs text-surface-400 mt-2 leading-relaxed">{exp.description}</p>
-                          )}
-                        </div>
-                      ))}
+                      {profile.workExperience.map((exp: any, idx: number) => {
+                        const companyName = typeof exp.company === "object"
+                          ? (exp.company?.name || exp.company?.companyName || "Company")
+                          : (exp.company || exp.companyName || "Company");
+                        const roleTitle = exp.role || exp.jobTitle || exp.title || "Role / Position";
+                        const isCurrent = Boolean(exp.currentlyWorking || exp.isCurrent || !exp.endDate);
+                        const startDate = exp.startDate ? String(exp.startDate).split("T")[0] : (exp.startYear ? String(exp.startYear) : null);
+                        const endDate = isCurrent ? "Present" : (exp.endDate ? String(exp.endDate).split("T")[0] : (exp.endYear ? String(exp.endYear) : null));
+
+                        return (
+                          <div key={idx} className="exp-card bg-slate-50 border border-slate-200 p-4 rounded-xl">
+                            <div className="flex items-start justify-between gap-2 mb-1">
+                              <h4 className="font-bold text-[#0F172A] text-sm">{roleTitle}</h4>
+                              {isCurrent && (
+                                <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-[#F59E0B]/15 border border-[#F59E0B]/40 text-[#EA580C] shrink-0">
+                                  Currently working here
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-xs text-[#EA580C] font-bold">{companyName}</p>
+                            {(startDate || endDate) && (
+                              <p className="text-[11px] text-[#64748B] mt-1">
+                                {startDate || "—"} to {endDate || "Present"}
+                              </p>
+                            )}
+                            {exp.description && (
+                              <p className="text-xs text-[#334155] mt-2 leading-relaxed font-medium">{exp.description}</p>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
                   ) : (
-                    <p className="text-xs text-surface-400 italic">No work experience entries added.</p>
+                    <p className="text-xs text-[#64748B] italic">No work experience entries added.</p>
                   )}
                 </div>
 
                 {/* Education */}
                 <div>
-                  <h3 className="text-sm font-bold text-indigo-300 uppercase tracking-wider mb-4 flex items-center gap-2">
+                  <h3 className="text-sm font-bold text-[#EA580C] uppercase tracking-wider mb-4 flex items-center gap-2">
                     <GraduationCap size={16} />
                     Education
                   </h3>
                   {profile?.education && profile.education.length > 0 ? (
                     <div className="space-y-3">
                       {profile.education.map((edu: any, idx: number) => (
-                        <div key={idx} className="exp-card">
-                          <h4 className="font-bold text-white text-sm">{edu.institution || "Institution Name"}</h4>
-                          <p className="text-xs text-indigo-300">
+                        <div key={idx} className="exp-card bg-slate-50 border border-slate-200 p-4 rounded-xl">
+                          <h4 className="font-bold text-[#0F172A] text-sm">{edu.institution || "Institution Name"}</h4>
+                          <p className="text-xs text-[#EA580C] font-bold">
                             {edu.degree} {edu.fieldOfStudy ? `in ${edu.fieldOfStudy}` : ""}
                           </p>
                           {edu.startYear && (
-                            <p className="text-[11px] text-surface-400 mt-1">
+                            <p className="text-[11px] text-[#64748B] mt-1">
                               {edu.startYear} – {edu.endYear || "Present"}
                             </p>
                           )}
@@ -256,7 +278,7 @@ export default function UserProfile() {
                       ))}
                     </div>
                   ) : (
-                    <p className="text-xs text-surface-400 italic">No education entries added.</p>
+                    <p className="text-xs text-[#64748B] italic">No education entries added.</p>
                   )}
                 </div>
               </div>

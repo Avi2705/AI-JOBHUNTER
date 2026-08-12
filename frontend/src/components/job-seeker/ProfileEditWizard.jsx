@@ -135,13 +135,15 @@ export default function ProfileEditWizard({
     return Object.keys(errs).length === 0;
   };
 
-  const handleNext = () => {
+  const handleNext = (e) => {
+    if (e && e.preventDefault) e.preventDefault();
     if (validateStep(step)) {
       setStep((s) => Math.min(5, s + 1));
     }
   };
 
-  const handleBack = () => {
+  const handleBack = (e) => {
+    if (e && e.preventDefault) e.preventDefault();
     setStep((s) => Math.max(1, s - 1));
   };
 
@@ -166,6 +168,11 @@ export default function ProfileEditWizard({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (step < 5) {
+      handleNext(e);
+      return;
+    }
+
     if (!validateStep(1) || !validateStep(3)) {
       if (!validateStep(1)) setStep(1);
       else if (!validateStep(3)) setStep(3);
@@ -210,15 +217,16 @@ export default function ProfileEditWizard({
           return (
             <button
               key={item.id}
+              type="button"
               onClick={() => {
                 if (isDone || validateStep(step)) setStep(item.id);
               }}
               className={`flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-xl transition-all ${
                 isActive
-                  ? "bg-indigo-600 text-white shadow-lg"
+                  ? "bg-[#F59E0B] text-[#0F172A] font-bold shadow-md"
                   : isDone
-                  ? "text-emerald-400 bg-emerald-500/10"
-                  : "text-surface-400 hover:text-white"
+                  ? "text-[#F59E0B] bg-[#F59E0B]/15"
+                  : "text-white/60 hover:text-white"
               }`}
             >
               <Icon size={14} />
@@ -232,7 +240,7 @@ export default function ProfileEditWizard({
         {/* STEP 1: Personal Information */}
         {step === 1 && (
           <div className="space-y-4 animate-fade-in">
-            <h3 className="text-sm font-bold text-indigo-300 uppercase tracking-wider mb-2">
+            <h3 className="text-sm font-bold text-[#F59E0B] uppercase tracking-wider mb-2">
               01. Personal Information
             </h3>
 
@@ -519,7 +527,7 @@ export default function ProfileEditWizard({
             <button
               type="submit"
               disabled={isSaving}
-              className="btn-neon bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 flex items-center gap-2"
+              className="btn-neon flex items-center gap-2 font-bold"
             >
               {isSaving ? "Saving Changes..." : "Save Profile"}
               <Check size={16} />

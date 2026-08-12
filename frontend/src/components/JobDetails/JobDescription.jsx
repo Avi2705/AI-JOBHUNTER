@@ -77,11 +77,10 @@ function parseExternalDescription(raw) {
 function SectionCard({ icon, title, iconColor, children }) {
   return (
     <div
-      className="rounded-2xl border border-white/8 p-6 transition-all duration-200 hover:border-indigo-500/20 shadow-md mb-5"
-      style={{ background: "var(--bg-card-2)" }}
+      className="rounded-2xl border border-white/12 p-6 transition-all duration-200 hover:border-[#F59E0B]/40 shadow-md mb-5 bg-[#1E293B]"
     >
-      <h3 className="font-display font-bold text-[#f0f0ff] text-sm mb-4 flex items-center gap-2">
-        <span className={iconColor}>{icon}</span>
+      <h3 className="font-display font-bold text-white text-sm mb-4 flex items-center gap-2">
+        <span className={iconColor || "text-[#F59E0B]"}>{icon}</span>
         {title}
       </h3>
       {children}
@@ -93,8 +92,8 @@ function BulletList({ items }) {
   return (
     <ul className="space-y-2.5">
       {items.map((item, i) => (
-        <li key={i} className="flex items-start gap-3 text-sm text-[#c8c8e8]">
-          <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 mt-[7px] shrink-0" />
+        <li key={i} className="flex items-start gap-3 text-sm text-white/85">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#F59E0B] mt-[7px] shrink-0" />
           <span className="leading-relaxed">{cleanText(item)}</span>
         </li>
       ))}
@@ -160,17 +159,17 @@ export default function JobDescription({ jobData }) {
       {/* Overview & Description */}
       {cleanedDescription && (
         <SectionCard
-          icon={<span className="w-2 h-2 rounded-full bg-indigo-500 inline-block" />}
+          icon={<span className="w-2 h-2 rounded-full bg-[#F59E0B] inline-block" />}
           title="Job Overview & Description"
           iconColor=""
         >
           {hasHtml ? (
             <div
-              className="job-description text-sm text-[#c8c8e8] leading-relaxed space-y-3"
+              className="job-description text-sm text-white/85 leading-relaxed space-y-3"
               dangerouslySetInnerHTML={{ __html: cleanedDescription }}
             />
           ) : (
-            <div className="text-sm text-[#c8c8e8] leading-relaxed whitespace-pre-line space-y-3">
+            <div className="text-sm text-white/85 leading-relaxed whitespace-pre-line space-y-3">
               {cleanedDescription.split("\n\n").map((para, idx) => (
                 <p key={idx}>{para}</p>
               ))}
@@ -181,8 +180,8 @@ export default function JobDescription({ jobData }) {
 
       {/* Experience Required */}
       {(experience !== undefined && experience !== null) && (
-        <SectionCard icon={<GraduationCap size={16} />} title="Required Experience" iconColor="text-amber-400">
-          <p className="text-sm text-[#c8c8e8]">
+        <SectionCard icon={<GraduationCap size={16} />} title="Required Experience" iconColor="text-[#F59E0B]">
+          <p className="text-sm text-white/85">
             {experience === 0 ? "Fresher / Entry-Level (0 years experience)" : `${experience}+ years of relevant industry experience.`}
           </p>
         </SectionCard>
@@ -190,18 +189,18 @@ export default function JobDescription({ jobData }) {
 
       {/* Key Responsibilities */}
       {finalResponsibilities.length > 0 && (
-        <SectionCard icon={<ListTodo size={16} />} title="Key Responsibilities" iconColor="text-indigo-400">
+        <SectionCard icon={<ListTodo size={16} />} title="Key Responsibilities" iconColor="text-[#F59E0B]">
           <BulletList items={finalResponsibilities} />
         </SectionCard>
       )}
 
       {/* Requirements & Qualifications */}
       {finalRequirements.length > 0 && (
-        <SectionCard icon={<CheckCircle2 size={16} />} title="Requirements & Qualifications" iconColor="text-emerald-400">
+        <SectionCard icon={<CheckCircle2 size={16} />} title="Requirements & Qualifications" iconColor="text-[#F59E0B]">
           <ul className="space-y-2.5">
             {finalRequirements.map((item, i) => (
-              <li key={i} className="flex items-start gap-3 text-sm text-[#c8c8e8]">
-                <CheckCircle2 size={14} className="text-emerald-400 shrink-0 mt-[3px]" />
+              <li key={i} className="flex items-start gap-3 text-sm text-white/85">
+                <CheckCircle2 size={14} className="text-[#F59E0B] shrink-0 mt-[3px]" />
                 <span className="leading-relaxed">{item}</span>
               </li>
             ))}
@@ -211,7 +210,7 @@ export default function JobDescription({ jobData }) {
 
       {/* Required Skills */}
       {skills.length > 0 && (
-        <SectionCard icon={<Wrench size={16} />} title="Required Skills" iconColor="text-indigo-400">
+        <SectionCard icon={<Wrench size={16} />} title="Required Skills" iconColor="text-[#F59E0B]">
           <div className="flex flex-wrap gap-2">
             {skills.map((s, i) => (
               <span key={i} className="skill-tag selected">
@@ -224,14 +223,14 @@ export default function JobDescription({ jobData }) {
 
       {/* Perks & Benefits */}
       {finalBenefits.length > 0 && (
-        <SectionCard icon={<Gift size={16} />} title="Perks & Benefits" iconColor="text-violet-400">
+        <SectionCard icon={<Gift size={16} />} title="Perks & Benefits" iconColor="text-[#F59E0B]">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {finalBenefits.map((item, i) => (
               <div
                 key={i}
-                className="flex items-center gap-2 p-3 rounded-xl border border-violet-500/15 bg-violet-500/6 text-xs font-medium text-[#d0c8f8]"
+                className="flex items-center gap-2 p-3 rounded-xl border border-white/10 bg-[#0F172A] text-xs font-medium text-white"
               >
-                <span className="text-violet-400">✦</span>
+                <span className="text-[#F59E0B]">✦</span>
                 {item}
               </div>
             ))}
@@ -241,17 +240,8 @@ export default function JobDescription({ jobData }) {
 
       {/* Education */}
       {education && (
-        <SectionCard icon={<GraduationCap size={16} />} title="Education" iconColor="text-amber-400">
-          <p className="text-sm text-[#c8c8e8]">{education}</p>
-        </SectionCard>
-      )}
-
-      {/* About Company */}
-      {(companyDesc || isExternal) && (
-        <SectionCard icon={<Building2 size={16} />} title={`About ${companyName}`} iconColor="text-indigo-400">
-          <p className="text-sm text-[#c8c8e8] leading-relaxed">
-            {companyDesc || `${companyName} is hiring for this position.`}
-          </p>
+        <SectionCard icon={<GraduationCap size={16} />} title="Education" iconColor="text-[#F59E0B]">
+          <p className="text-sm text-white/85">{education}</p>
         </SectionCard>
       )}
     </div>

@@ -60,9 +60,9 @@ export default function ApplicationTimeline({ status = "applied", dateApplied })
     <div className="py-2">
       <div className="relative flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 sm:gap-0">
         {/* Connecting line for desktop */}
-        <div className="hidden sm:block absolute top-1/2 left-4 right-4 h-0.5 bg-slate-800 -translate-y-1/2 z-0" />
+        <div className="hidden sm:block absolute top-1/2 left-4 right-4 h-0.5 bg-white/10 -translate-y-1/2 z-0" />
         <div
-          className="hidden sm:block absolute top-1/2 left-4 h-0.5 bg-gradient-to-r from-indigo-500 to-emerald-500 -translate-y-1/2 z-0 transition-all duration-500"
+          className="hidden sm:block absolute top-1/2 left-4 h-0.5 bg-[#F59E0B] -translate-y-1/2 z-0 transition-all duration-500"
           style={{ width: `${(currentIdx / (DEFAULT_STAGES.length - 1)) * 90}%` }}
         />
 
@@ -80,10 +80,10 @@ export default function ApplicationTimeline({ status = "applied", dateApplied })
               <div
                 className={`w-9 h-9 rounded-full flex items-center justify-center border-2 transition-all ${
                   isCurrent
-                    ? "bg-indigo-600 border-indigo-400 text-white shadow-lg shadow-indigo-500/50 scale-110"
+                    ? "bg-[#F59E0B] border-[#F59E0B] text-[#0F172A] shadow-lg scale-110 font-bold"
                     : isDone
-                    ? "bg-emerald-500/20 border-emerald-500 text-emerald-400"
-                    : "bg-slate-900 border-slate-800 text-surface-500"
+                    ? "bg-[#F59E0B]/20 border-[#F59E0B] text-[#F59E0B]"
+                    : "bg-[#0F172A] border-white/20 text-white/50"
                 }`}
               >
                 <Icon size={16} />
@@ -93,17 +93,15 @@ export default function ApplicationTimeline({ status = "applied", dateApplied })
               <div className="text-left sm:text-center">
                 <p
                   className={`text-xs font-semibold ${
-                    isCurrent
-                      ? "text-indigo-300"
-                      : isDone
-                      ? "text-emerald-400"
-                      : "text-surface-500"
+                    isCurrent || isDone
+                      ? "text-[#F59E0B]"
+                      : "text-white/60"
                   }`}
                 >
                   {stage.label}
                 </p>
                 {isCurrent && (
-                  <span className="text-[10px] text-indigo-400/80 font-medium block sm:inline">
+                  <span className="text-[10px] text-[#F59E0B]/80 font-medium block sm:inline">
                     (Current Status)
                   </span>
                 )}
@@ -114,7 +112,7 @@ export default function ApplicationTimeline({ status = "applied", dateApplied })
       </div>
 
       {dateApplied && (
-        <p className="text-[11px] text-surface-500 text-right mt-4">
+        <p className="text-[11px] text-white/60 text-right mt-4">
           Applied on: {new Date(dateApplied).toLocaleDateString("en-IN", { month: "short", day: "numeric", year: "numeric" })}
         </p>
       )}

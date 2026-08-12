@@ -64,13 +64,21 @@ export default function MainJobSection() {
   const isFirstRender   = useRef(true);
   const filterButtonRef = useRef(null);
 
-  /* ── sync saved job IDs ─────────────────────────────────────────────────── */
+  const [appliedJobIds, setAppliedJobIds] = useState([]);
+
+  /* ── sync saved & applied job IDs ────────────────────────────────────────── */
   useEffect(() => {
     if (userData?.userProfile?.savedJobs) {
       const ids = userData.userProfile.savedJobs.map((id) =>
         typeof id === "object" ? id._id || id.id : String(id)
       );
       setSavedJobIds(ids);
+    }
+    if (userData?.userProfile?.applications) {
+      const ids = userData.userProfile.applications.map((app) =>
+        typeof app === "object" ? app._id || app.id || app.job : String(app)
+      );
+      setAppliedJobIds(ids);
     }
   }, [userData]);
 
@@ -165,14 +173,14 @@ export default function MainJobSection() {
         className="flex gap-2 mb-4 items-stretch"
       >
         {/* Job keyword input */}
-        <div className="flex items-center gap-2.5 flex-1 px-3.5 rounded-xl border border-white/8 bg-[#0d0d24] hover:border-indigo-500/30 focus-within:border-indigo-500/50 focus-within:bg-indigo-500/4 transition-all h-11 min-w-[160px]">
-          <Search size={15} className="text-[#5a5a80] shrink-0" />
+        <div className="flex items-center gap-2.5 flex-1 px-3.5 rounded-xl border border-slate-200 bg-slate-100 hover:border-[#F59E0B] focus-within:border-[#F59E0B] focus-within:bg-white transition-all h-12 min-w-[160px]">
+          <Search size={16} className="text-[#64748B] shrink-0" />
           <input
             type="text"
             placeholder="Job title, skill or company"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            className="flex-1 bg-transparent text-[#f0f0ff] text-sm outline-none placeholder-[#5a5a80] min-w-0 h-full"
+            className="flex-1 bg-transparent text-[#0F172A] text-[15px] outline-none placeholder-slate-400 min-w-0 h-full font-medium"
             aria-label="Search jobs"
           />
           {searchInput && (
@@ -180,22 +188,22 @@ export default function MainJobSection() {
               type="button"
               onClick={() => setSearchInput("")}
               aria-label="Clear search"
-              className="text-[#5a5a80] hover:text-[#e0e7ff] transition-colors"
+              className="text-[#64748B] hover:text-[#0F172A] transition-colors"
             >
-              <X size={14} />
+              <X size={15} />
             </button>
           )}
         </div>
 
         {/* Location input */}
-        <div className="flex items-center gap-2.5 flex-1 max-w-[220px] px-3.5 rounded-xl border border-white/8 bg-[#0d0d24] hover:border-indigo-500/30 focus-within:border-indigo-500/50 focus-within:bg-indigo-500/4 transition-all h-11 hidden sm:flex">
-          <MapPin size={15} className="text-[#5a5a80] shrink-0" />
+        <div className="flex items-center gap-2.5 flex-1 max-w-[220px] px-3.5 rounded-xl border border-slate-200 bg-slate-100 hover:border-[#F59E0B] focus-within:border-[#F59E0B] focus-within:bg-white transition-all h-12 hidden sm:flex">
+          <MapPin size={16} className="text-[#64748B] shrink-0" />
           <input
             type="text"
             placeholder="City or location"
             value={locationInput}
             onChange={(e) => setLocationInput(e.target.value)}
-            className="flex-1 bg-transparent text-[#f0f0ff] text-sm outline-none placeholder-[#5a5a80] min-w-0 h-full"
+            className="flex-1 bg-transparent text-[#0F172A] text-[15px] outline-none placeholder-slate-400 min-w-0 h-full font-medium"
             aria-label="Search location"
           />
           {locationInput && (
@@ -203,9 +211,9 @@ export default function MainJobSection() {
               type="button"
               onClick={() => setLocationInput("")}
               aria-label="Clear location"
-              className="text-[#5a5a80] hover:text-[#e0e7ff] transition-colors"
+              className="text-[#64748B] hover:text-[#0F172A] transition-colors"
             >
-              <X size={14} />
+              <X size={15} />
             </button>
           )}
         </div>
@@ -213,10 +221,9 @@ export default function MainJobSection() {
         {/* Search button */}
         <button
           type="submit"
-          className="h-11 px-5 flex items-center justify-center gap-2 text-sm font-semibold text-white rounded-xl shrink-0"
-          style={{ background: "linear-gradient(135deg, var(--indigo), var(--violet))" }}
+          className="h-12 px-5 flex items-center justify-center gap-2 text-[15px] font-bold text-[#0F172A] bg-[#F59E0B] hover:bg-[#EA580C] hover:text-white rounded-xl shrink-0 transition-colors shadow-sm"
         >
-          <Search size={14} strokeWidth={2.5} />
+          <Search size={15} strokeWidth={2.5} />
           <span className="hidden sm:inline">Search</span>
         </button>
 
@@ -227,16 +234,16 @@ export default function MainJobSection() {
             onClick={() => setFilterOpen((p) => !p)}
             aria-expanded={filterOpen}
             aria-haspopup="dialog"
-            className={`h-11 flex items-center gap-2 px-4 rounded-xl border text-sm font-semibold transition-all ${
+            className={`h-12 flex items-center gap-2 px-4 rounded-xl border text-[15px] font-semibold transition-all ${
               filterOpen || filterCount > 0
-                ? "bg-indigo-600/20 border-indigo-500/50 text-indigo-300"
-                : "bg-white/4 border-white/8 text-[#a0a0c8] hover:border-indigo-500/30 hover:text-[#e0e7ff]"
+                ? "bg-[#F59E0B]/15 border-[#F59E0B] text-[#EA580C]"
+                : "bg-slate-100 border-slate-200 text-[#0F172A] hover:border-[#F59E0B] hover:text-[#EA580C]"
             }`}
           >
-            <SlidersHorizontal size={14} />
+            <SlidersHorizontal size={15} />
             <span className="hidden sm:inline">Filters</span>
             {filterCount > 0 && (
-              <span className="w-5 h-5 rounded-full bg-indigo-600 text-white text-[10px] font-bold flex items-center justify-center">
+              <span className="w-5 h-5 rounded-full bg-[#F59E0B] text-[#0F172A] text-[11px] font-bold flex items-center justify-center">
                 {filterCount}
               </span>
             )}
@@ -255,23 +262,23 @@ export default function MainJobSection() {
       {/* ── ACTIVE FILTER CHIPS ───────────────────────────────────────────── */}
       {chips.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 mb-5">
-          <span className="text-xs text-[#5a5a80] font-medium">Active:</span>
+          <span className="text-[14px] text-[#64748B] font-semibold">Active filters:</span>
           {chips.map((chip) => (
             <button
               key={chip.key}
               type="button"
               onClick={() => removeChip(chip)}
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-500/12 border border-indigo-500/25 text-indigo-300 text-xs font-medium hover:bg-rose-500/15 hover:border-rose-500/30 hover:text-rose-300 transition-all"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F59E0B]/15 border border-[#F59E0B]/40 text-[#EA580C] text-[13px] font-semibold hover:bg-slate-200 transition-all"
               aria-label={`Remove filter: ${chip.label}`}
             >
               {chip.label}
-              <X size={11} strokeWidth={2.5} />
+              <X size={12} strokeWidth={2.5} />
             </button>
           ))}
           <button
             type="button"
             onClick={clearAllFilters}
-            className="text-xs text-[#5a5a80] hover:text-rose-400 underline underline-offset-2 transition-colors ml-1"
+            className="text-[14px] text-[#64748B] hover:text-[#EA580C] underline underline-offset-2 transition-colors ml-1 font-medium"
           >
             Clear all
           </button>
@@ -280,15 +287,15 @@ export default function MainJobSection() {
 
       {/* ── RESULTS COUNT ─────────────────────────────────────────────────── */}
       <div className="flex items-center justify-between mb-5">
-        <p className="text-sm text-[#a0a0c8]">
+        <p className="text-[15px] text-[#334155]">
           {loading ? (
-            <span className="text-[#5a5a80]">Searching…</span>
+            <span className="text-[#64748B]">Searching…</span>
           ) : error ? null : (
             <>
-              <span className="font-bold text-[#f0f0ff]">{total.toLocaleString()}</span>
+              <span className="font-bold text-[#0F172A]">{total.toLocaleString()}</span>
               {" "}job{total !== 1 ? "s" : ""} found
               {filters.search && (
-                <span className="text-[#5a5a80]"> for "{filters.search}"</span>
+                <span className="text-[#64748B]"> for "{filters.search}"</span>
               )}
             </>
           )}
@@ -343,6 +350,7 @@ export default function MainJobSection() {
               key={job._id}
               job={job}
               isSaved={savedJobIds.includes(job._id)}
+              isApplied={appliedJobIds.includes(job._id)}
               onToggleSave={handleToggleSave}
             />
           ))}

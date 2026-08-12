@@ -46,7 +46,7 @@ export function activeFilterChips(f) {
 function Section({ title, children }) {
   return (
     <div>
-      <p className="text-[10px] font-bold text-[#5a5a80] uppercase tracking-[0.14em] mb-2.5">
+      <p className="text-[10px] font-bold text-[#0F172A] uppercase tracking-[0.14em] mb-2.5">
         {title}
       </p>
       {children}
@@ -62,11 +62,11 @@ function TogglePill({ label, active, onClick }) {
       aria-pressed={active}
       className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all duration-150 ${
         active
-          ? "bg-indigo-600/25 border-indigo-500/50 text-indigo-200"
-          : "bg-white/4 border-white/8 text-[#a0a0c8] hover:border-indigo-500/30 hover:text-[#e0e7ff]"
+          ? "bg-[#F59E0B] border-[#F59E0B] text-[#0F172A] font-bold shadow-sm"
+          : "bg-slate-100 border-slate-200 text-[#0F172A] hover:border-[#F59E0B] hover:text-[#EA580C]"
       }`}
     >
-      {active && <Check size={10} strokeWidth={3} className="text-indigo-300 shrink-0" />}
+      {active && <Check size={10} strokeWidth={3} className="text-[#0F172A] shrink-0" />}
       {label}
     </button>
   );
@@ -121,29 +121,25 @@ export default function FilterPopover({ filters, onApply, onClose }) {
       role="dialog"
       aria-modal="true"
       aria-label="Job filters"
-      className="absolute z-50 top-full mt-2 right-0 w-[340px] max-w-[calc(100vw-2rem)] rounded-2xl border border-white/10 overflow-hidden animate-scale-in"
-      style={{
-        background: "var(--bg-card-2)",
-        boxShadow: "0 20px 60px rgba(0,0,0,0.7), 0 0 0 1px rgba(255,255,255,0.06)",
-      }}
+      className="absolute z-50 top-full mt-2 right-0 w-[340px] max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200 overflow-hidden animate-scale-in bg-white shadow-2xl"
     >
       {/* Top accent */}
-      <div className="h-px w-full bg-gradient-to-r from-transparent via-indigo-500/50 to-transparent" />
+      <div className="h-0.5 w-full bg-[#F59E0B]" />
 
       {/* Header */}
-      <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/8">
+      <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-100 bg-white">
         <div className="flex items-center gap-2">
-          <SlidersHorizontal size={13} className="text-indigo-400" />
-          <span className="font-display font-bold text-[#f0f0ff] text-sm">Filters</span>
+          <SlidersHorizontal size={13} className="text-[#EA580C]" />
+          <span className="font-display font-bold text-[#0F172A] text-sm">Filters</span>
           {draftCount > 0 && (
-            <span className="w-5 h-5 rounded-full bg-indigo-600 text-white text-[10px] font-bold flex items-center justify-center">
+            <span className="w-5 h-5 rounded-full bg-[#F59E0B] text-[#0F172A] text-[10px] font-bold flex items-center justify-center">
               {draftCount}
             </span>
           )}
         </div>
         <button
           onClick={onClose}
-          className="w-7 h-7 rounded-lg flex items-center justify-center text-[#5a5a80] hover:text-[#e0e7ff] hover:bg-white/8 transition-all"
+          className="w-7 h-7 rounded-lg flex items-center justify-center text-[#64748B] hover:text-[#0F172A] hover:bg-slate-100 transition-all"
           aria-label="Close filters"
         >
           <X size={14} />
@@ -151,7 +147,7 @@ export default function FilterPopover({ filters, onApply, onClose }) {
       </div>
 
       {/* Body */}
-      <div className="px-5 py-4 space-y-5 max-h-[68vh] overflow-y-auto">
+      <div className="px-5 py-4 space-y-5 max-h-[68vh] overflow-y-auto bg-white">
 
         {/* Job Type */}
         <Section title="Job Type">
@@ -195,8 +191,8 @@ export default function FilterPopover({ filters, onApply, onClose }) {
         {/* Experience */}
         <Section title="Max Experience">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs text-[#5a5a80]">Years</span>
-            <span className="text-xs font-bold text-indigo-400">
+            <span className="text-xs text-[#64748B]">Years</span>
+            <span className="text-xs font-bold text-[#EA580C]">
               {draft.experience < 30 ? `≤ ${draft.experience} yrs` : "Any"}
             </span>
           </div>
@@ -207,12 +203,12 @@ export default function FilterPopover({ filters, onApply, onClose }) {
             onChange={(e) => setDraft((p) => ({ ...p, experience: Number(e.target.value) }))}
             className="w-full h-1.5 rounded-full appearance-none cursor-pointer"
             style={{
-              accentColor: "#4f46e5",
-              background: `linear-gradient(to right, #4f46e5 0%, #4f46e5 ${(draft.experience / 30) * 100}%, rgba(255,255,255,0.12) ${(draft.experience / 30) * 100}%, rgba(255,255,255,0.12) 100%)`,
+              accentColor: "#F59E0B",
+              background: `linear-gradient(to right, #F59E0B 0%, #F59E0B ${(draft.experience / 30) * 100}%, #E2E8F0 ${(draft.experience / 30) * 100}%, #E2E8F0 100%)`,
             }}
             aria-label="Maximum years of experience"
           />
-          <div className="flex justify-between text-[10px] text-[#5a5a80] mt-1">
+          <div className="flex justify-between text-[10px] text-[#64748B] mt-1">
             <span>Fresher</span><span>30 yrs</span>
           </div>
         </Section>
@@ -236,15 +232,15 @@ export default function FilterPopover({ filters, onApply, onClose }) {
                   }
                   className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl border text-left transition-all duration-150 ${
                     active
-                      ? "bg-indigo-600/15 border-indigo-500/40"
-                      : "border-transparent hover:bg-white/4"
+                      ? "bg-[#F59E0B]/15 border-[#F59E0B]"
+                      : "border-transparent hover:bg-slate-100"
                   }`}
                   aria-pressed={active}
                 >
-                  <div className={`w-3.5 h-3.5 rounded-full border-2 flex items-center justify-center shrink-0 ${active ? "border-indigo-400" : "border-white/20"}`}>
-                    {active && <div className="w-1.5 h-1.5 rounded-full bg-indigo-400" />}
+                  <div className={`w-3.5 h-3.5 rounded-full border-2 flex items-center justify-center shrink-0 ${active ? "border-[#F59E0B]" : "border-slate-300"}`}>
+                    {active && <div className="w-1.5 h-1.5 rounded-full bg-[#F59E0B]" />}
                   </div>
-                  <span className={`text-sm ${active ? "text-[#e0e7ff] font-semibold" : "text-[#a0a0c8]"}`}>
+                  <span className={`text-sm ${active ? "text-[#EA580C] font-semibold" : "text-[#334155]"}`}>
                     {o.label}
                   </span>
                 </button>
@@ -255,19 +251,19 @@ export default function FilterPopover({ filters, onApply, onClose }) {
       </div>
 
       {/* Footer */}
-      <div className="px-5 py-3.5 border-t border-white/8 flex items-center justify-between gap-3">
+      <div className="px-5 py-3.5 border-t border-slate-100 flex items-center justify-between gap-3 bg-white">
         <button
           type="button"
           onClick={clearAll}
           disabled={draftCount === 0}
-          className="text-sm font-semibold text-[#5a5a80] hover:text-rose-400 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+          className="text-sm font-semibold text-[#64748B] hover:text-[#0F172A] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
         >
           Clear all
         </button>
         <button
           type="button"
           onClick={applyAndClose}
-          className="btn-neon px-5 py-2 text-sm rounded-xl flex items-center gap-2"
+          className="btn-neon px-5 py-2 text-sm rounded-xl flex items-center gap-2 font-bold"
         >
           Apply{draftCount > 0 && ` (${draftCount})`}
         </button>

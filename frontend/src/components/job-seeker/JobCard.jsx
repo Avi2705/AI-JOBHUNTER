@@ -30,50 +30,14 @@ function formatSalary(salaryRange, currency = "₹") {
   return null;
 }
 
-function CompanyAvatar({ name, logoUrl, size = "md" }) {
-  const [imgError, setImgError] = React.useState(false);
-  const dim = size === "md" ? "w-12 h-12" : "w-10 h-10";
-  const initial = (name || "?").charAt(0).toUpperCase();
-
-  if (logoUrl && !imgError) {
-    return (
-      <div className={`${dim} rounded-xl overflow-hidden border border-white/10 bg-[#111128] shrink-0`}>
-        <img
-          src={logoUrl}
-          alt={name}
-          className="w-full h-full object-cover"
-          onError={() => setImgError(true)}
-        />
-      </div>
-    );
-  }
-
-  // Deterministic color from name
-  const colors = [
-    "from-indigo-600 to-violet-700",
-    "from-emerald-600 to-teal-700",
-    "from-rose-600 to-pink-700",
-    "from-amber-600 to-orange-700",
-    "from-sky-600 to-blue-700",
-    "from-violet-600 to-purple-700",
-  ];
-  const colorIdx = (name?.charCodeAt(0) || 0) % colors.length;
-
-  return (
-    <div
-      className={`${dim} rounded-xl bg-gradient-to-br ${colors[colorIdx]} flex items-center justify-center shrink-0 border border-white/10`}
-      aria-hidden="true"
-    >
-      <span className="text-white font-bold text-base select-none">{initial}</span>
-    </div>
-  );
-}
+import CompanyLogo from "../ui/CompanyLogo";
 
 // ── main component ────────────────────────────────────────────────────────────
 
 export default function JobCard({
   job,
   isSaved = false,
+  isApplied = false,
   onToggleSave,
   matchScore = null,
   className = "",
@@ -136,24 +100,27 @@ export default function JobCard({
       aria-label={`${title}${companyName ? ` at ${companyName}` : ""}`}
       className={`
         group relative flex flex-col justify-between gap-4
-        rounded-2xl border border-white/8 p-5 cursor-pointer
-        transition-all duration-250
-        hover:border-indigo-500/40 hover:-translate-y-0.5
-        hover:shadow-[0_8px_32px_rgba(0,0,0,0.5),0_0_24px_rgba(79,70,229,0.1)]
-        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60
+        rounded-2xl border border-slate-200 p-5 cursor-pointer bg-white
+        transition-all duration-200
+        hover:border-[#F59E0B] hover:-translate-y-0.5
+        hover:shadow-md
+        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B]
         ${className}
       `}
-      style={{ background: "var(--bg-card-2)" }}
     >
-      {/* Top accent line on hover */}
-      <div className="absolute top-0 left-4 right-4 h-px bg-gradient-to-r from-transparent via-indigo-500/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity rounded-full" />
-
-      {/* ── NEW badge ──────────────────────────────────────────────────────── */}
-      {isNew && (
-        <span className="absolute top-4 right-14 text-[10px] font-bold bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 px-2 py-0.5 rounded-full">
-          NEW
-        </span>
-      )}
+      {/* ── APPLIED / NEW badges ────────────────────────────────────────────── */}
+      <div className="absolute top-4 right-14 flex items-center gap-1.5">
+        {isApplied && (
+          <span className="text-[10px] font-bold bg-[#F59E0B]/20 border border-[#F59E0B]/40 text-[#EA580C] px-2 py-0.5 rounded-full flex items-center gap-1">
+            ✓ APPLIED
+          </span>
+        )}
+        {!isApplied && isNew && (
+          <span className="text-[10px] font-bold bg-[#F59E0B]/15 border border-[#F59E0B]/40 text-[#EA580C] px-2 py-0.5 rounded-full">
+            NEW
+          </span>
+        )}
+      </div>
 
       {/* ── Save button ─────────────────────────────────────────────────────── */}
       {onToggleSave && (
@@ -162,25 +129,25 @@ export default function JobCard({
           aria-label={isSaved ? "Remove from saved jobs" : "Save job"}
           className={`absolute top-4 right-4 w-8 h-8 rounded-lg flex items-center justify-center border transition-all z-10 ${
             isSaved
-              ? "bg-indigo-500/20 border-indigo-500/40 text-indigo-300"
-              : "bg-white/4 border-white/8 text-[#5a5a80] hover:text-[#e0e7ff] hover:border-white/20"
+              ? "bg-[#F59E0B]/15 border-[#F59E0B] text-[#EA580C]"
+              : "bg-slate-100 border-slate-200 text-[#64748B] hover:text-[#EA580C] hover:border-[#F59E0B]"
           }`}
         >
-          <Bookmark size={15} className={isSaved ? "fill-indigo-400" : ""} />
+          <Bookmark size={15} className={isSaved ? "fill-[#EA580C]" : ""} />
         </button>
       )}
 
       {/* ── HEADER: logo + title + company ──────────────────────────────────── */}
-      <div className="flex items-start gap-3 pr-9">
-        <CompanyAvatar name={companyName || title} logoUrl={companyLogo} />
+      <div className="flex items-start gap-3 pr-32">
+        <CompanyLogo companyName={companyName || title} logoUrl={companyLogo} size="md" />
 
         <div className="min-w-0 flex-1">
-          <h3 className="font-display font-bold text-[#f0f0ff] text-[15px] leading-snug group-hover:text-indigo-300 transition-colors line-clamp-2 mb-0.5">
+          <h3 className="font-display font-bold text-[#0F172A] text-[18px] leading-snug group-hover:text-[#EA580C] transition-colors line-clamp-2 mb-1">
             {title}
           </h3>
           {companyName && (
-            <div className="flex items-center gap-1.5 text-sm text-[#c0c0e0] font-medium">
-              <Building2 size={12} className="text-[#5a5a80] shrink-0" />
+            <div className="flex items-center gap-1.5 text-[15px] text-[#475569] font-semibold">
+              <Building2 size={13} className="text-[#64748B] shrink-0" />
               <span className="truncate">{companyName}</span>
             </div>
           )}
@@ -189,28 +156,28 @@ export default function JobCard({
 
       {/* ── METADATA row ────────────────────────────────────────────────────── */}
       {hasMetaRow && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#a0a0c8]">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[14px] text-[#334155]">
           {location && (
-            <span className="flex items-center gap-1">
-              <MapPin size={11} className="text-[#5a5a80] shrink-0" />
+            <span className="flex items-center gap-1.5">
+              <MapPin size={13} className="text-[#64748B] shrink-0" />
               {location}
             </span>
           )}
           {(jobType || workMode) && (
-            <span className="flex items-center gap-1">
-              <Briefcase size={11} className="text-[#5a5a80] shrink-0" />
+            <span className="flex items-center gap-1.5">
+              <Briefcase size={13} className="text-[#64748B] shrink-0" />
               {[workMode, jobType].filter(Boolean).join(" · ")}
             </span>
           )}
           {salaryDisplay && (
-            <span className="flex items-center gap-1 font-semibold text-emerald-400">
-              <DollarSign size={11} className="shrink-0" />
+            <span className="flex items-center gap-1.5 font-bold text-[#EA580C]">
+              <DollarSign size={13} className="shrink-0 text-[#EA580C]" />
               {salaryDisplay}
             </span>
           )}
           {exp && (
-            <span className="flex items-center gap-1">
-              <Briefcase size={11} className="text-[#5a5a80] shrink-0" />
+            <span className="flex items-center gap-1.5">
+              <Briefcase size={13} className="text-[#64748B] shrink-0" />
               {exp}
             </span>
           )}
@@ -219,17 +186,17 @@ export default function JobCard({
 
       {/* ── SKILLS ──────────────────────────────────────────────────────────── */}
       {skills.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           {skills.slice(0, 4).map((s, i) => (
             <span
               key={i}
-              className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-300"
+              className="text-[13px] font-medium px-3 py-1 rounded-full bg-slate-100 border border-slate-200 text-[#0F172A]"
             >
               {typeof s === "string" ? s : s?.name || String(s)}
             </span>
           ))}
           {skills.length > 4 && (
-            <span className="text-[11px] text-[#5a5a80] self-center">+{skills.length - 4}</span>
+            <span className="text-[13px] text-[#64748B] self-center font-medium">+{skills.length - 4} more</span>
           )}
         </div>
       )}
@@ -237,7 +204,7 @@ export default function JobCard({
       {/* ── AI match score ───────────────────────────────────────────────────── */}
       {matchScore !== null && matchScore !== undefined && (
         <div className="flex items-center gap-1.5 text-xs">
-          <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-yellow-500/10 border border-yellow-500/20 text-yellow-400 font-semibold">
+          <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#F59E0B]/15 border border-[#F59E0B]/40 text-[#EA580C] font-semibold">
             ✦ {matchScore}% Match
           </div>
         </div>
@@ -245,14 +212,14 @@ export default function JobCard({
 
       {/* ── FOOTER ──────────────────────────────────────────────────────────── */}
       <div
-        className="flex items-center justify-between pt-3 border-t border-white/6"
+        className="flex items-center justify-between pt-3 border-t border-slate-100"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Left: posted time + job ID */}
-        <div className="flex items-center gap-3 text-[11px] text-[#5a5a80]">
+        <div className="flex items-center gap-3 text-[13px] text-[#64748B]">
           {postedAgo && (
-            <span className="flex items-center gap-1">
-              <Clock size={11} />
+            <span className="flex items-center gap-1.5">
+              <Clock size={13} />
               {postedAgo}
             </span>
           )}
@@ -265,23 +232,23 @@ export default function JobCard({
                 setTimeout(() => setCopied(false), 1500);
               }}
               title={`Job ID: ${jobId} — click to copy`}
-              className="flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-white/4 border border-white/8 hover:border-indigo-500/30 hover:text-indigo-400 transition-all font-mono cursor-pointer select-none"
+              className="flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-slate-100 border border-slate-200 hover:border-[#F59E0B] hover:text-[#EA580C] transition-all font-mono cursor-pointer select-none text-[#334155] text-[12px]"
             >
-              <Hash size={9} />
-              {copied ? <span className="text-emerald-400">Copied!</span> : String(jobId).slice(-8)}
+              <Hash size={10} />
+              {copied ? <span className="text-[#EA580C] font-bold">Copied!</span> : String(jobId).slice(-8)}
             </button>
           )}
         </div>
 
-        {/* Right: CTA — always navigate to internal job detail page */}
+        {/* Right: CTA — view job detail */}
         <Link
           to={`/job/${jobId}`}
           onClick={(e) => e.stopPropagation()}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-400 hover:text-indigo-300 transition-colors group-hover:translate-x-0.5"
+          className="inline-flex items-center gap-1.5 text-[14px] font-bold text-[#F59E0B] hover:text-[#EA580C] transition-colors group-hover:translate-x-0.5"
           aria-label={`View details for ${title}`}
         >
           View Job
-          <ArrowRight size={13} />
+          <ArrowRight size={14} />
         </Link>
       </div>
     </article>

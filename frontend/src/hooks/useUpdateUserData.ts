@@ -6,8 +6,18 @@ import { userService } from "../services/userService";
 export default function useUpdateUserData() {
   const dispatch = useDispatch();
 
-  return useCallback(async () => {
-    dispatch(setLoading(true));
+  return useCallback(async (showGlobalSpinner: boolean = false) => {
+    const token = localStorage.getItem("accessToken");
+    if (!token) {
+      dispatch(logout());
+      dispatch(setLoading(false));
+      return;
+    }
+
+    if (showGlobalSpinner) {
+      dispatch(setLoading(true));
+    }
+
     try {
       const response = await userService.getCurrentUser();
       if (response?.statusCode === 200 && response.data) {
@@ -16,15 +26,16 @@ export default function useUpdateUserData() {
         dispatch(logout());
       }
     } catch (error: any) {
-      // 401 = not logged in — expected on public pages, not a real error
-      // Only log unexpected errors (500, network failures etc.)
+      // 401 = invalid/expired token — expected when token is stale
       const status = error?.statusCode ?? error?.response?.status;
       if (status !== 401) {
         console.error("Failed to fetch user:", error);
       }
       dispatch(logout());
     } finally {
-      dispatch(setLoading(false));
+      if (showGlobalSpinner) {
+        dispatch(setLoading(false));
+      }
     }
   }, [dispatch]);
 }

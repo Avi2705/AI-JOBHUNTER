@@ -26,14 +26,10 @@ const SIZES = {
 
 // Tailwind bg colours cycled by name hash for consistent initials avatars
 const AVATAR_COLORS = [
-  "bg-brand-100 text-brand-700",
-  "bg-emerald-100 text-emerald-700",
-  "bg-amber-100 text-amber-700",
-  "bg-violet-100 text-violet-700",
-  "bg-sky-100 text-sky-700",
-  "bg-rose-100 text-rose-700",
-  "bg-teal-100 text-teal-700",
-  "bg-orange-100 text-orange-700",
+  "bg-[#0F172A] text-[#F59E0B] border-white/15",
+  "bg-[#0F172A] text-white border-white/15",
+  "bg-[#1E293B] text-[#F59E0B] border-white/15",
+  "bg-[#1E293B] text-white border-white/15",
 ];
 
 function hashColor(name) {
@@ -123,7 +119,7 @@ export default function CompanyLogo(props = {}) {
 
   return (
     <div
-      className={`${s.box} rounded-xl border border-surface-200 flex items-center justify-center shrink-0 overflow-hidden ${showInitials ? avatarColor : "bg-surface-50"} ${className}`}
+      className={`${s.box} rounded-xl border border-white/12 flex items-center justify-center shrink-0 overflow-hidden ${showInitials ? avatarColor : "bg-[#0F172A] p-1"} ${className}`}
       title={companyName || "Company"}
       aria-label={companyName || "Company logo"}
     >

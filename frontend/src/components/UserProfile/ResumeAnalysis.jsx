@@ -59,27 +59,27 @@ export default function ResumeAnalysis() {
   };
 
   return (
-    <div className="p-5 space-y-8">
+    <div className="p-5 space-y-8 bg-[#1E293B] text-white">
       {/* ── ATS Resume Score ─────────────────────────────────── */}
       <div>
         <div className="flex items-center gap-3 mb-4">
-          <div className="w-9 h-9 rounded-xl bg-purple-50 flex items-center justify-center">
-            <i className="fa-solid fa-file-check text-purple-600" />
+          <div className="w-9 h-9 rounded-xl bg-[#0F172A] border border-white/10 flex items-center justify-center">
+            <i className="fa-solid fa-file-check text-[#F59E0B]" />
           </div>
           <div>
-            <h3 className="font-semibold text-gray-800">ATS Resume Score</h3>
-            <p className="text-xs text-gray-400">See how your profile scores against ATS systems.</p>
+            <h3 className="font-bold text-white">ATS Resume Score</h3>
+            <p className="text-xs text-white/70">See how your profile scores against ATS systems.</p>
           </div>
         </div>
 
         {/* Mode toggle */}
-        <div className="flex rounded-xl border border-base-300 p-1 bg-base-100 w-fit mb-4">
+        <div className="flex rounded-xl border border-white/15 p-1 bg-[#0F172A] w-fit mb-4">
           {["general", "job"].map((m) => (
             <button
               key={m}
               onClick={() => setMode(m)}
               className={`px-4 py-1.5 rounded-lg text-xs font-medium transition ${
-                mode === m ? "bg-primary text-white shadow-sm" : "text-gray-500 hover:text-gray-700"
+                mode === m ? "bg-[#F59E0B] text-[#0F172A] font-bold shadow-sm" : "text-white/60 hover:text-white"
               }`}
             >
               {m === "general" ? "General Score" : "Job-Specific Score"}
@@ -89,47 +89,46 @@ export default function ResumeAnalysis() {
 
         {/* Job ID input for job-specific */}
         {mode === "job" && (
-          <div className="bg-base-100 rounded-xl border border-base-200 p-4 mb-4 space-y-3">
-            <p className="text-xs font-medium text-gray-600">
+          <div className="bg-[#0F172A] rounded-xl border border-white/15 p-4 mb-4 space-y-3">
+            <p className="text-xs font-medium text-white/80">
               Paste the Job ID from the job details page to score your resume against it.
             </p>
             <div className="form-control">
-              <label className="label pb-1"><span className="label-text text-xs">Job ID</span></label>
+              <label className="label pb-1"><span className="label-text text-xs text-white">Job ID</span></label>
               <input
                 type="text"
                 value={jobId}
                 onChange={(e) => setJobId(e.target.value.trim())}
                 placeholder="e.g. 64f3a2b1c3d4e5f6a7b8c9d0"
-                className="input input-bordered input-sm w-full font-mono"
+                className="w-full px-3 py-2 bg-[#1E293B] border border-white/15 text-white placeholder-white/40 rounded-xl text-xs font-mono outline-none focus:border-[#F59E0B]"
               />
             </div>
             <label className="flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
-                className="checkbox checkbox-primary checkbox-xs"
+                className="checkbox accent-[#F59E0B] checkbox-xs"
                 checked={isExternal}
                 onChange={(e) => setIsExternal(e.target.checked)}
               />
-              <span className="text-xs text-gray-600">This is an external job (from job boards)</span>
+              <span className="text-xs text-white/80">This is an external job (from job boards)</span>
             </label>
           </div>
         )}
 
         {atsError && (
-          <div className="alert alert-error py-2 text-xs mb-4">
-            <i className="fa-solid fa-circle-xmark" />{atsError}
+          <div className="alert alert-error py-2 text-xs mb-4 bg-[#0F172A] border border-[#F59E0B]/30 text-white">
+            <i className="fa-solid fa-circle-xmark text-[#F59E0B]" />{atsError}
           </div>
         )}
 
         <button
           onClick={runATSScore}
           disabled={atsLoading || (mode === "job" && !jobId)}
-          className="btn btn-sm gap-2 mb-4"
-          style={{ background: "linear-gradient(135deg,#7c3aed,#9333ea)", color: "#fff", border: "none" }}
+          className="btn-neon px-5 py-2 text-xs flex items-center gap-2 mb-4 font-bold"
         >
           {atsLoading
             ? <><span className="loading loading-spinner loading-xs" /> Analyzing…</>
-            : < span className="p-1">Score My Resume</span>
+            : <span>Score My Resume</span>
           }
         </button>
 
@@ -142,35 +141,34 @@ export default function ResumeAnalysis() {
         )}
       </div>
 
-      <div className="divider" />
+      <div className="border-t border-white/10" />
 
       {/* ── Profile Gap Analysis ────────────────────────────── */}
       <div>
         <div className="flex items-center gap-3 mb-4">
-          <div className="w-9 h-9 rounded-xl bg-emerald-50 flex items-center justify-center">
-            <i className="fa-solid fa-route text-emerald-600" />
+          <div className="w-9 h-9 rounded-xl bg-[#0F172A] border border-white/10 flex items-center justify-center">
+            <i className="fa-solid fa-route text-[#F59E0B]" />
           </div>
           <div>
-            <h3 className="font-semibold text-gray-800">Profile Gap Analysis</h3>
-            <p className="text-xs text-gray-400">AI-powered career roadmap based on your skills and experience.</p>
+            <h3 className="font-bold text-white">Profile Gap Analysis</h3>
+            <p className="text-xs text-white/70">AI-powered career roadmap based on your skills and experience.</p>
           </div>
         </div>
 
         {gapError && (
-          <div className="alert alert-error py-2 text-xs mb-4">
-            <i className="fa-solid fa-circle-xmark" />{gapError}
+          <div className="alert alert-error py-2 text-xs mb-4 bg-[#0F172A] border border-[#F59E0B]/30 text-white">
+            <i className="fa-solid fa-circle-xmark text-[#F59E0B]" />{gapError}
           </div>
         )}
 
         <button
           onClick={runGapAnalysis}
           disabled={gapLoading}
-          className="btn btn-sm gap-2 mb-4"
-          style={{ background: "linear-gradient(135deg,#059669,#0d9488)", color: "#fff", border: "none" }}
+          className="btn-neon px-5 py-2 text-xs flex items-center gap-2 mb-4 font-bold"
         >
           {gapLoading
             ? <><span className="loading loading-spinner loading-xs" /> Analyzing…</>
-            : <span className="p-1"> Analyse My Profile</span>          }
+            : <span>Analyse My Profile</span>}
         </button>
 
         {(gapLoading || gapData) && (

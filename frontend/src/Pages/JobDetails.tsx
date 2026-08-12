@@ -25,29 +25,7 @@ function timeAgo(dateStr: string | undefined) {
   return `${Math.floor(d / 30)}mo ago`;
 }
 
-// Company avatar with fallback initial
-function CompanyAvatar({ name, logoUrl }: { name: string; logoUrl?: string }) {
-  const [err, setErr] = React.useState(false);
-  const colors = [
-    "from-indigo-600 to-violet-700", "from-emerald-600 to-teal-700",
-    "from-rose-600 to-pink-700",     "from-amber-600 to-orange-700",
-  ];
-  const color = colors[(name?.charCodeAt(0) || 0) % colors.length];
-  const initial = (name || "?").charAt(0).toUpperCase();
-
-  if (logoUrl && !err) {
-    return (
-      <div className="w-16 h-16 rounded-2xl overflow-hidden border border-white/10 bg-[#111128] shrink-0 shadow-lg">
-        <img src={logoUrl} alt={name} className="w-full h-full object-cover" onError={() => setErr(true)} />
-      </div>
-    );
-  }
-  return (
-    <div className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${color} flex items-center justify-center shrink-0 shadow-lg border border-white/10`}>
-      <span className="text-white font-bold text-2xl select-none">{initial}</span>
-    </div>
-  );
-}
+import CompanyLogo from "../components/ui/CompanyLogo";
 
 export default function JobDetails() {
   const { id }     = useParams<{ id: string }>();
@@ -69,12 +47,25 @@ export default function JobDetails() {
   const [matchFetched, setMatchFetched] = useState(false);
   const [matchError,   setMatchError]   = useState("");
 
-  // Check applied status
+  // Check applied & saved status
   useEffect(() => {
-    if (!job?._id || !userData?.userProfile?.applications) return;
-    const alreadyApplied = (userData.userProfile.applications ?? [])
-      .some((appId: any) => String(appId._id || appId) === job._id);
+    if (!job?._id || !userData?.userProfile) return;
+
+    // Check applied status
+    const apps = userData.userProfile.applications ?? [];
+    const alreadyApplied = apps.some((app: any) => {
+      const appId = typeof app === "object" ? app._id || app.id || app.job : String(app);
+      return String(appId) === String(job._id);
+    });
     setApplied(alreadyApplied);
+
+    // Check saved status
+    const savedJobs = userData.userProfile.savedJobs ?? [];
+    const alreadySaved = savedJobs.some((s: any) => {
+      const sId = typeof s === "object" ? s._id || s.id : String(s);
+      return String(sId) === String(job._id);
+    });
+    setSaved(alreadySaved);
   }, [job?._id, userData]);
 
   // Fetch job
@@ -144,7 +135,7 @@ export default function JobDetails() {
   // ── Loading ────────────────────────────────────────────────────────────────
   if (loading) {
     return (
-      <div className="min-h-screen pt-24 pb-16 px-4" style={{ background: "var(--bg-base)" }}>
+      <div className="min-h-screen pt-24 pb-16 px-4 bg-[#0F172A]">
         <div className="max-w-5xl mx-auto space-y-4">
           {[1,2,3].map(i => <JobCardSkeleton key={i} />)}
         </div>
@@ -154,7 +145,7 @@ export default function JobDetails() {
 
   if (error || !job) {
     return (
-      <div className="min-h-screen pt-24 px-4 flex items-center justify-center" style={{ background: "var(--bg-base)" }}>
+      <div className="min-h-screen pt-24 px-4 flex items-center justify-center bg-[#0F172A]">
         <EmptyState icon={Briefcase} title="Job Unavailable"
           description={error || "This listing may have expired or been removed."}
           actionText="Browse Jobs" actionLink="/jobs" />
@@ -187,54 +178,51 @@ export default function JobDetails() {
   })();
 
   return (
-    <div className="min-h-screen pt-20 pb-16" style={{ background: "var(--bg-base)" }}>
+    <div className="min-h-screen pt-20 pb-16 bg-[#FFFFFF]">
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
 
         {/* Back */}
         <button
           onClick={() => navigate(-1)}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5a5a80] hover:text-[#e0e7ff] mb-6 transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#64748B] hover:text-[#EA580C] mb-6 transition-colors"
         >
           <ArrowLeft size={14} />
           Back to jobs
         </button>
 
         {/* ── HEADER CARD ─────────────────────────────────────────────────── */}
-        <div
-          className="rounded-2xl border border-white/8 p-6 mb-7"
-          style={{ background: "var(--bg-card-2)" }}
-        >
+        <div className="rounded-2xl border border-slate-200 p-6 mb-7 bg-[#FFFFFF] shadow-sm">
           {/* Top row: logo + title + actions */}
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-5 mb-5">
             <div className="flex items-start gap-4">
-              <CompanyAvatar name={companyName} logoUrl={companyLogo} />
+              <CompanyLogo companyName={companyName} logoUrl={companyLogo} size="xl" />
               <div className="min-w-0">
-                <h1 className="text-xl sm:text-2xl font-display font-bold text-[#f0f0ff] leading-tight mb-1.5">
+                <h1 className="text-2xl sm:text-3xl font-display font-bold text-[#0F172A] leading-tight mb-2">
                   {title}
                 </h1>
-                <div className="flex items-center gap-1.5 text-sm font-semibold text-[#c0c0e0] mb-3">
-                  <Building2 size={13} className="text-[#5a5a80] shrink-0" />
+                <div className="flex items-center gap-1.5 text-[17px] font-semibold text-[#334155] mb-4">
+                  <Building2 size={15} className="text-[#EA580C] shrink-0" />
                   {companyName}
                 </div>
                 {/* Meta chips */}
-                <div className="flex flex-wrap gap-2 text-xs">
+                <div className="flex flex-wrap gap-2 text-[14px]">
                   {jobLocation && (
-                    <span className="flex items-center gap-1 text-[#a0a0c8]">
-                      <MapPin size={11} className="text-[#5a5a80]" />{jobLocation}
+                    <span className="flex items-center gap-1 text-[#475569]">
+                      <MapPin size={11} className="text-[#64748B]" />{jobLocation}
                     </span>
                   )}
                   {workMode && (
-                    <span className="px-2.5 py-0.5 rounded-full bg-indigo-500/12 border border-indigo-500/25 text-indigo-300 font-medium">
+                    <span className="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-[#0F172A] font-medium">
                       {workMode}
                     </span>
                   )}
                   {jobType && (
-                    <span className="px-2.5 py-0.5 rounded-full bg-violet-500/12 border border-violet-500/25 text-violet-300 font-medium">
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#F59E0B]/15 border border-[#F59E0B]/40 text-[#EA580C] font-semibold">
                       {jobType}
                     </span>
                   )}
                   {posted && (
-                    <span className="flex items-center gap-1 text-[#5a5a80]">
+                    <span className="flex items-center gap-1 text-[#64748B]">
                       <Clock size={11} />{posted}
                     </span>
                   )}
@@ -249,8 +237,8 @@ export default function JobDetails() {
                 disabled={saving}
                 className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-semibold transition-all ${
                   saved
-                    ? "bg-indigo-500/15 border-indigo-500/40 text-indigo-300"
-                    : "bg-white/4 border-white/10 text-[#a0a0c8] hover:border-indigo-500/30 hover:text-[#e0e7ff]"
+                    ? "bg-[#F59E0B]/15 border-[#F59E0B] text-[#EA580C]"
+                    : "bg-slate-100 border-slate-200 text-[#0F172A] hover:border-[#F59E0B] hover:text-[#EA580C]"
                 }`}
               >
                 {saved ? <BookmarkCheck size={15} /> : <Bookmark size={15} />}
@@ -260,14 +248,14 @@ export default function JobDetails() {
               <button
                 onClick={handleApply}
                 disabled={applying || applied}
-                className={`flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-semibold transition-all ${
+                className={`flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-bold transition-all ${
                   applied
-                    ? "bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 cursor-default"
+                    ? "bg-[#F59E0B]/20 border border-[#F59E0B]/40 text-[#EA580C] cursor-default"
                     : "btn-neon"
                 }`}
               >
                 {applying ? (
-                  <><span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Submitting…</>
+                  <><span className="w-3.5 h-3.5 border-2 border-[#0F172A]/30 border-t-[#0F172A] rounded-full animate-spin" /> Submitting…</>
                 ) : applied ? (
                   <><CheckCircle2 size={15} /> Applied</>
                 ) : (
@@ -279,27 +267,27 @@ export default function JobDetails() {
 
           {/* Key stats row */}
           {(salaryDisplay || experience !== null || openings || applicants) && (
-            <div className="flex flex-wrap gap-4 pt-4 border-t border-white/7 text-xs text-[#a0a0c8]">
+            <div className="flex flex-wrap gap-4 pt-4 border-t border-slate-100 text-xs text-[#334155]">
               {salaryDisplay && (
-                <span className="flex items-center gap-1.5 font-semibold text-emerald-400">
+                <span className="flex items-center gap-1.5 font-bold text-[#EA580C]">
                   <DollarSign size={13} />{salaryDisplay}
                 </span>
               )}
               {experience !== null && (
                 <span className="flex items-center gap-1.5">
-                  <Briefcase size={13} className="text-[#5a5a80]" />
+                  <Briefcase size={13} className="text-[#64748B]" />
                   {experience === 0 ? "Fresher / Any exp" : `${experience}+ yrs exp`}
                 </span>
               )}
               {openings && (
                 <span className="flex items-center gap-1.5">
-                  <Users size={13} className="text-[#5a5a80]" />
+                  <Users size={13} className="text-[#64748B]" />
                   {openings} opening{openings !== 1 ? "s" : ""}
                 </span>
               )}
               {applicants ? (
                 <span className="flex items-center gap-1.5">
-                  <Users size={13} className="text-[#5a5a80]" />
+                  <Users size={13} className="text-[#64748B]" />
                   {applicants} applicant{applicants !== 1 ? "s" : ""}
                 </span>
               ) : null}
@@ -308,108 +296,133 @@ export default function JobDetails() {
         </div>
 
         {/* ── 2-COLUMN LAYOUT ──────────────────────────────────────────────── */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
 
-          {/* Left: description + match score (2 cols) */}
+          {/* Left Column (70%): Description + AI Match */}
           <div className="lg:col-span-2 space-y-6">
             <JobDescription jobData={job} />
 
-            {/* AI Match Score — placed at bottom of job description */}
-            <div className="rounded-2xl border border-white/8 p-6" style={{ background: "var(--bg-card-2)" }}>
-              <h3 className="font-display font-bold text-[#f0f0ff] text-base flex items-center gap-2 mb-2">
-                <Sparkles size={16} className="text-yellow-400" />
+            {/* AI Match Score Card */}
+            <div className="rounded-2xl border border-slate-200 p-6 bg-[#FFFFFF] shadow-sm">
+              <h3 className="font-display font-bold text-[#0F172A] text-base flex items-center gap-2 mb-2">
+                <Sparkles size={16} className="text-[#EA580C]" />
                 AI Match Score & Gap Analysis
               </h3>
-              <p className="text-xs text-[#a0a0c8] mb-4 leading-relaxed">
+              <p className="text-xs text-[#64748B] mb-4 leading-relaxed">
                 Compare your profile skills and experience directly against this job requirements to see your match score.
               </p>
               {!matchFetched && (
                 <button
                   onClick={handleMatchScore}
                   disabled={matchLoading || !isJobSeeker}
-                  className="btn-neon px-6 py-2.5 text-xs flex items-center justify-center gap-2 rounded-xl"
+                  className="btn-neon px-6 py-2.5 text-xs flex items-center justify-center gap-2 rounded-xl font-bold"
                 >
                   <Sparkles size={14} />
                   {matchLoading ? "Analyzing profile fit…" : "Calculate Match Score"}
                 </button>
               )}
-              {matchError && <p className="text-xs text-rose-400 mt-2">{matchError}</p>}
+              {matchError && <p className="text-xs text-rose-500 mt-2">{matchError}</p>}
               {(matchLoading || matchData) && <MatchScoreCard matchData={matchData} loading={matchLoading} />}
             </div>
           </div>
 
-          {/* Right: sidebar (1 col) */}
-          <div className="space-y-5">
+          {/* Right Column (30% Sticky Sidebar): Job Overview & Quick Actions */}
+          <div className="lg:sticky lg:top-24 space-y-5">
 
-            {/* Job Overview */}
-            <div className="rounded-2xl border border-white/8 p-5" style={{ background: "var(--bg-card-2)" }}>
-              <h3 className="font-display font-bold text-[#f0f0ff] text-sm pb-3 border-b border-white/8 mb-4">
-                Job Overview
+            {/* Job Overview Card */}
+            <div className="rounded-2xl border border-slate-200 p-5 bg-[#FFFFFF] shadow-sm">
+              <h3 className="font-display font-bold text-[#0F172A] text-[17px] pb-3 border-b border-slate-100 mb-4 flex items-center justify-between">
+                <span>Job Overview</span>
+                {posted && <span className="text-[14px] text-[#64748B] font-normal">{posted}</span>}
               </h3>
-              <div className="space-y-3 text-xs">
+              <div className="space-y-3.5 text-[14px]">
                 {salaryDisplay && (
                   <div className="flex justify-between items-center">
-                    <span className="text-[#5a5a80]">Salary</span>
-                    <span className="font-semibold text-emerald-400">{salaryDisplay}</span>
+                    <span className="text-[#64748B]">Salary</span>
+                    <span className="font-bold text-[#EA580C]">{salaryDisplay}</span>
                   </div>
                 )}
                 {experience !== null && (
                   <div className="flex justify-between items-center">
-                    <span className="text-[#5a5a80]">Experience</span>
-                    <span className="font-semibold text-[#e0e7ff]">{experience === 0 ? "Any" : `${experience}+ yrs`}</span>
+                    <span className="text-[#64748B]">Experience</span>
+                    <span className="font-semibold text-[#0F172A]">{experience === 0 ? "Any" : `${experience}+ yrs`}</span>
                   </div>
                 )}
                 {jobType && (
                   <div className="flex justify-between items-center">
-                    <span className="text-[#5a5a80]">Job Type</span>
-                    <span className="font-semibold text-[#e0e7ff]">{jobType}</span>
+                    <span className="text-[#64748B]">Job Type</span>
+                    <span className="font-semibold text-[#0F172A]">{jobType}</span>
                   </div>
                 )}
                 {workMode && (
                   <div className="flex justify-between items-center">
-                    <span className="text-[#5a5a80]">Work Mode</span>
-                    <span className="font-semibold text-[#e0e7ff]">{workMode}</span>
+                    <span className="text-[#64748B]">Work Mode</span>
+                    <span className="font-semibold text-[#0F172A]">{workMode}</span>
+                  </div>
+                )}
+                {jobLocation && (
+                  <div className="flex justify-between items-center">
+                    <span className="text-[#64748B]">Location</span>
+                    <span className="font-semibold text-[#0F172A] truncate max-w-[150px]">{jobLocation}</span>
                   </div>
                 )}
                 {openings && (
                   <div className="flex justify-between items-center">
-                    <span className="text-[#5a5a80]">Openings</span>
-                    <span className="font-semibold text-[#e0e7ff]">{openings}</span>
+                    <span className="text-[#64748B]">Openings</span>
+                    <span className="font-semibold text-[#0F172A]">{openings}</span>
                   </div>
                 )}
                 {applicants ? (
                   <div className="flex justify-between items-center">
-                    <span className="text-[#5a5a80]">Applicants</span>
-                    <span className="font-semibold text-indigo-300">{applicants}</span>
+                    <span className="text-[#64748B]">Applicants</span>
+                    <span className="font-semibold text-[#EA580C]">{applicants}</span>
                   </div>
                 ) : null}
               </div>
-              <div className="pt-4 border-t border-white/7 mt-4">
+
+              {/* Sidebar Quick Apply & Share Buttons */}
+              <div className="pt-4 border-t border-slate-100 mt-4 space-y-2.5">
+                <button
+                  onClick={handleApply}
+                  disabled={applying || applied}
+                  className={`w-full flex items-center justify-center gap-2 py-3.5 rounded-xl text-[15px] font-bold transition-all ${
+                    applied
+                      ? "bg-[#F59E0B]/20 border border-[#F59E0B]/40 text-[#EA580C] cursor-default"
+                      : "btn-neon"
+                  }`}
+                >
+                  {applying ? (
+                    <><span className="w-3.5 h-3.5 border-2 border-[#0F172A]/30 border-t-[#0F172A] rounded-full animate-spin" /> Submitting…</>
+                  ) : applied ? (
+                    <><CheckCircle2 size={14} /> Applied</>
+                  ) : (
+                    "Apply Now"
+                  )}
+                </button>
+
                 <button
                   onClick={handleShare}
-                  className="w-full flex items-center justify-center gap-2 py-2 rounded-xl border border-white/8 bg-white/3 text-xs font-semibold text-[#a0a0c8] hover:text-[#e0e7ff] hover:border-indigo-500/30 transition-all"
+                  className="w-full flex items-center justify-center gap-2 py-3 rounded-xl border border-slate-200 bg-slate-100 text-[14px] font-semibold text-[#0F172A] hover:text-[#EA580C] hover:border-[#F59E0B] transition-all"
                 >
-                  <Share2 size={13} />
-                  Share this Job
+                  <Share2 size={15} />
+                  Share Job
                 </button>
               </div>
             </div>
 
-            {/* Verified recruiter */}
-            <div
-              className="rounded-2xl border border-emerald-500/20 p-5"
-              style={{ background: "rgba(16,185,129,0.04)" }}
-            >
-              <div className="flex items-center gap-2 text-emerald-400 font-semibold text-xs mb-2">
+            {/* Recruiter / Listing Verification Card */}
+            <div className="rounded-2xl border border-slate-200 p-5 bg-[#FFFFFF] shadow-sm">
+              <div className="flex items-center gap-2 text-[#EA580C] font-semibold text-xs mb-2">
                 <ShieldCheck size={15} />
                 {isExternal ? "Aggregated Listing" : "Verified Recruiter"}
               </div>
-              <p className="text-xs text-[#a0a0c8] leading-relaxed">
+              <p className="text-xs text-[#64748B] leading-relaxed">
                 {isExternal
                   ? `This listing was sourced from an external job board. Applications are managed by ${companyName}.`
                   : `Direct listing from ${companyName}. Your application goes straight to the hiring manager.`}
               </p>
             </div>
+
           </div>
         </div>
       </div>

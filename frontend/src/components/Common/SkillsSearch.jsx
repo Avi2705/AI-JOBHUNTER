@@ -82,13 +82,13 @@ function SkillsSearch({ selectedSkills, setSelectedSkills, profile }) {
           {Array.from(selectedSkills.keys()).map((skill, index) => (
             <div
               key={index}
-              className="flex items-center gap-2 bg-blue-50 text-primary border border-blue-200 py-1 px-3 rounded-lg text-sm"
+              className="flex items-center gap-2 bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/30 py-1 px-3 rounded-lg text-sm font-semibold"
             >
               <span>{skill}</span>
               <button
                 type="button"
                 onClick={() => handleRemoveSkill(skill)}
-                className="text-gray-400 hover:text-red-500 transition"
+                className="text-white/60 hover:text-[#F59E0B] transition"
                 aria-label={`Remove ${skill}`}
               >
                 <i className="fa-solid fa-xmark text-xs" />
@@ -109,9 +109,9 @@ function SkillsSearch({ selectedSkills, setSelectedSkills, profile }) {
 
         {/* Dropdown suggestions */}
         {searchTerm && (
-          <div className="absolute z-20 left-0 right-0 bg-white border border-base-200 rounded-xl shadow-lg mt-1 overflow-hidden">
+          <div className="absolute z-20 left-0 right-0 bg-[#1E293B] border border-white/12 rounded-xl shadow-xl mt-1 overflow-hidden">
             {isLoading ? (
-              <div className="flex items-center gap-2 px-4 py-3 text-sm text-gray-400">
+              <div className="flex items-center gap-2 px-4 py-3 text-sm text-white/60">
                 <span className="loading loading-spinner loading-xs" />
                 Searching…
               </div>
@@ -120,27 +120,27 @@ function SkillsSearch({ selectedSkills, setSelectedSkills, profile }) {
                 {skillsApiData.map((skill) => (
                   <li
                     key={skill.id}
-                    className="px-4 py-2.5 text-sm text-gray-700 hover:bg-blue-50 hover:text-primary cursor-pointer transition-colors"
+                    className="px-4 py-2.5 text-sm text-white hover:bg-[#0F172A] hover:text-[#F59E0B] cursor-pointer transition-colors"
                     onMouseDown={(e) => {
                       // mousedown fires before blur — prevents input blur closing dropdown first
                       e.preventDefault();
                       handleSkillSelect(skill.name);
                     }}
                   >
-                    <i className="fa-solid fa-plus text-xs mr-2 text-gray-400" />
+                    <i className="fa-solid fa-plus text-xs mr-2 text-[#F59E0B]" />
                     {skill.name}
                   </li>
                 ))}
               </ul>
             ) : (
               <div
-                className="px-4 py-2.5 text-sm text-gray-700 hover:bg-blue-50 hover:text-primary cursor-pointer transition-colors font-medium"
+                className="px-4 py-2.5 text-sm text-white hover:bg-[#0F172A] hover:text-[#F59E0B] cursor-pointer transition-colors font-medium"
                 onMouseDown={(e) => {
                   e.preventDefault();
                   handleSkillSelect(searchTerm.trim());
                 }}
               >
-                <i className="fa-solid fa-plus text-xs mr-2 text-gray-400" />
+                <i className="fa-solid fa-plus text-xs mr-2 text-[#F59E0B]" />
                 Add &quot;{searchTerm}&quot; as a custom skill
               </div>
             )}

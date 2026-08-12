@@ -50,10 +50,31 @@ const salary = formatSalary(salaryRange);
   const [saving,       setSaving]       = useState(false);
   const [saved,        setSaved]        = useState(false);
   const [applying,     setApplying]     = useState(false);
+  const [applied,      setApplied]      = useState(false);
   const [matchData,    setMatchData]    = useState(null);
   const [matchLoading, setMatchLoading] = useState(false);
   const [matchFetched, setMatchFetched] = useState(false);
-  const [matchError,  setMatchError]   = useState("");
+  const [matchError,   setMatchError]   = useState("");
+
+  useEffect(() => {
+    if (!jobData?._id || !userData?.userProfile) return;
+
+    // Check applied status
+    const apps = userData.userProfile.applications ?? [];
+    const alreadyApplied = apps.some((app) => {
+      const appId = typeof app === "object" ? app._id || app.id || app.job : String(app);
+      return String(appId) === String(jobData._id);
+    });
+    setApplied(alreadyApplied);
+
+    // Check saved status
+    const savedJobs = userData.userProfile.savedJobs ?? [];
+    const alreadySaved = savedJobs.some((s) => {
+      const sId = typeof s === "object" ? s._id || s.id : String(s);
+      return String(sId) === String(jobData._id);
+    });
+    setSaved(alreadySaved);
+  }, [jobData?._id, userData]);
 
   const showDialog = (title, message) =>
     setDialog({ isOpen: true, title, message, buttonText: "Got it" });
@@ -81,10 +102,11 @@ const salary = formatSalary(salaryRange);
 
   const applyForJob = async () => {
     if (!isLoggedIn) { navigate("/login"); return; }
-    if (!jobData._id) return;
+    if (!jobData._id || applied) return;
     setApplying(true);
     try {
       await userService.applyForJob(jobData._id);
+      setApplied(true);
       showDialog(
         "Application Sent!",
         isExternal
@@ -92,8 +114,11 @@ const salary = formatSalary(salaryRange);
           : "Your profile has been shared with the recruiter."
       );
     } catch (err) {
+      if (err?.message?.includes("already")) {
+        setApplied(true);
+      }
       showDialog(
-        err?.message === "Job has already been applied for" ? "Already Applied" : "Error",
+        err?.message === "Job has already been applied for" || err?.message?.includes("already") ? "Already Applied" : "Error",
         err?.message || "Something went wrong"
       );
     }
@@ -117,24 +142,25 @@ const salary = formatSalary(salaryRange);
     setMatchLoading(false);
   };
 
-  return (<>
+  return (
+    <>
       <Toaster />
-    <div className="bg-white rounded-2xl border border-base-200 shadow-sm overflow-hidden">
+      <div className="bg-[#1E293B] rounded-2xl border border-white/12 shadow-xl overflow-hidden text-white">
       {/* Header band */}
-      <div className="bg-gradient-to-r from-blue-600 to-blue-500 px-6 pt-6 pb-10">
+      <div className="bg-[#0F172A] border-b border-white/10 px-6 pt-6 pb-10">
         <div className="flex items-start gap-4">
           <CompanyLogo
             companyName={employer?.userProfile?.companyName}
             logoUrl={employer?.userProfile?.companyLogo}
             size="lg"
-            className="border-2 border-white/30 shadow-md"
+            className="border-2 border-white/20 shadow-md"
           />
           <div className="flex-1 min-w-0">
             <h1 className="text-xl font-bold text-white leading-tight">{title || "Job Title"}</h1>
-            <p className="text-blue-100 text-sm mt-1 font-medium">
+            <p className="text-white/80 text-sm mt-1 font-medium">
               {employer?.userProfile?.companyName || "Company"}
             </p>
-            <div className="flex items-center gap-2 text-xs text-white/90 mt-2 bg-white/10 backdrop-blur-sm w-fit px-3 py-1 rounded-lg border border-white/20">
+            <div className="flex items-center gap-2 text-xs text-white mt-2 bg-white/10 backdrop-blur-sm w-fit px-3 py-1 rounded-lg border border-white/20">
               <span className="font-medium">Job ID: <code className="font-mono bg-white/20 px-1.5 py-0.5 rounded text-white font-bold">{jobData._id}</code></span>
               <button
                 onClick={async (e) => {
@@ -153,13 +179,13 @@ const salary = formatSalary(salaryRange);
             </div>
             <div className="flex flex-wrap gap-2 mt-2">
               {type && (
-                <span className="text-xs bg-white/20 text-white px-2.5 py-0.5 rounded-full font-medium">{type}</span>
+                <span className="text-xs bg-[#F59E0B]/15 border border-[#F59E0B]/30 text-[#F59E0B] px-2.5 py-0.5 rounded-full font-semibold">{type}</span>
               )}
               {workMode && (
-                <span className="text-xs bg-white/20 text-white px-2.5 py-0.5 rounded-full font-medium">{workMode}</span>
+                <span className="text-xs bg-white/10 border border-white/20 text-white px-2.5 py-0.5 rounded-full font-medium">{workMode}</span>
               )}
               {isExternal && (
-                <span className="text-xs bg-white/20 text-white px-2.5 py-0.5 rounded-full font-medium capitalize">
+                <span className="text-xs bg-white/10 border border-white/20 text-white px-2.5 py-0.5 rounded-full font-medium capitalize">
                   {source || "External"}
                 </span>
               )}
@@ -176,10 +202,10 @@ const salary = formatSalary(salaryRange);
           { icon: "fa-briefcase",         label: "Experience", value: experience ? `${experience} yrs` : "Any" },
           { icon: "fa-clock",             label: "Posted",     value: jobData.datePosted ? timeAgo(jobData.datePosted) : "—" },
         ].map((item) => (
-          <div key={item.label} className="bg-white rounded-xl border border-base-200 shadow-sm p-3 text-center">
-            <i className={`fa-solid ${item.icon} text-primary text-sm mb-1`} />
-            <p className="text-xs text-gray-400">{item.label}</p>
-            <p className="text-xs font-semibold text-gray-800 truncate mt-0.5">{item.value}</p>
+          <div key={item.label} className="bg-[#0F172A] rounded-xl border border-white/12 shadow-sm p-3 text-center">
+            <i className={`fa-solid ${item.icon} text-[#F59E0B] text-sm mb-1`} />
+            <p className="text-xs text-white/60">{item.label}</p>
+            <p className="text-xs font-semibold text-white truncate mt-0.5">{item.value}</p>
           </div>
         ))}
       </div>
@@ -188,15 +214,15 @@ const salary = formatSalary(salaryRange);
       <div className="px-6 py-5">
         {/* Stats row */}
         {!isExternal && (
-          <div className="flex gap-6 text-sm text-gray-500 mb-5 pb-5 border-b border-base-200">
-            <span><b className="text-gray-800">{numberOfOpenings ?? "—"}</b> Openings</span>
-            <span><b className="text-gray-800">{numberOfApplicants ?? "—"}</b> Applicants</span>
+          <div className="flex gap-6 text-sm text-white/70 mb-5 pb-5 border-b border-white/10">
+            <span><b className="text-white">{numberOfOpenings ?? "—"}</b> Openings</span>
+            <span><b className="text-white">{numberOfApplicants ?? "—"}</b> Applicants</span>
           </div>
         )}
         {isExternal && (
-          <div className="mb-5 pb-5 border-b border-base-200">
-            <span className="text-xs text-gray-500">
-              <i className="fa-solid fa-circle-info mr-1" />
+          <div className="mb-5 pb-5 border-b border-white/10">
+            <span className="text-xs text-white/70">
+              <i className="fa-solid fa-circle-info mr-1 text-[#F59E0B]" />
               Apply via the form below — your profile will be recorded for this role.
             </span>
           </div>
@@ -205,10 +231,10 @@ const salary = formatSalary(salaryRange);
         {/* Skills */}
         {skills?.length > 0 && (
           <div className="mb-5">
-            <p className="text-sm font-semibold text-gray-700 mb-2">Required Skills</p>
+            <p className="text-sm font-semibold text-white mb-2">Required Skills</p>
             <div className="flex flex-wrap gap-2">
               {skills.map((s, i) => (
-                <span key={i} className="badge badge-outline text-gray-600 text-xs">{s}</span>
+                <span key={i} className="text-xs px-2.5 py-1 rounded-full bg-[#0F172A] border border-white/15 text-white font-medium">{s}</span>
               ))}
             </div>
           </div>
@@ -220,15 +246,19 @@ const salary = formatSalary(salaryRange);
           {/* Apply button */}
           <button
             onClick={applyForJob}
-            disabled={isEmployer || applying}
-            className={`btn px-8 font-semibold ${
+            disabled={isEmployer || applying || applied}
+            className={`btn px-8 font-bold ${
               isEmployer
-                ? "bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed"
-                : "bg-blue-600 hover:bg-blue-700 text-white border-0"
+                ? "bg-[#0F172A] text-white/40 border border-white/10 cursor-not-allowed"
+                : applied
+                ? "bg-[#F59E0B]/20 text-[#F59E0B] border border-[#F59E0B]/40 cursor-default"
+                : "bg-[#F59E0B] hover:bg-[#D97706] text-[#0F172A] border-0"
             }`}
           >
             {applying
               ? <><span className="loading loading-spinner loading-xs" /> Applying…</>
+              : applied
+              ? <><i className="fa-solid fa-check mr-1.5 text-xs text-[#F59E0B]" /> Applied</>
               : !isLoggedIn
               ? <><i className="fa-solid fa-lock mr-1.5 text-xs" /> Login to Apply</>
               : "Apply Now"
@@ -242,16 +272,16 @@ const salary = formatSalary(salaryRange);
               disabled={isEmployer || saving || saved}
               className={`btn gap-2 ${
                 isEmployer
-                  ? "bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed"
+                  ? "bg-[#0F172A] text-white/40 border border-white/10 cursor-not-allowed"
                   : saved
-                  ? "bg-blue-50 text-blue-600 border border-blue-300 cursor-default"
-                  : "bg-white text-blue-600 border border-blue-300 hover:bg-blue-50"
+                  ? "bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B] cursor-default font-semibold"
+                  : "bg-[#0F172A] text-white border border-white/20 hover:border-[#F59E0B] hover:text-[#F59E0B]"
               }`}
             >
               {saving
                 ? <span className="loading loading-spinner loading-xs" />
                 : saved
-                ? <i className="fa-solid fa-bookmark" />
+                ? <i className="fa-solid fa-bookmark text-[#F59E0B]" />
                 : <i className="fa-regular fa-bookmark" />
               }
               {!isLoggedIn ? "Login to Save" : saved ? "Saved" : "Save"}
@@ -265,8 +295,8 @@ const salary = formatSalary(salaryRange);
               disabled={matchLoading || matchFetched}
               className={`btn gap-2 border font-medium ${
                 matchFetched
-                  ? "bg-purple-50 text-purple-600 border-purple-200"
-                  : "bg-white text-purple-600 border-purple-300 hover:bg-purple-50"
+                  ? "bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]"
+                  : "bg-[#0F172A] text-[#F59E0B] border-[#F59E0B]/40 hover:bg-[#F59E0B]/10"
               }`}
             >
               {matchLoading
@@ -281,17 +311,17 @@ const salary = formatSalary(salaryRange);
 
         {/* Context messages */}
         {isEmployer && (
-          <p className="text-xs text-amber-600 mt-3 flex items-center gap-1.5">
+          <p className="text-xs text-[#F59E0B] mt-3 flex items-center gap-1.5">
             <i className="fa-solid fa-triangle-exclamation" />
             Employers cannot apply or save jobs. Switch to a job seeker account to apply.
           </p>
         )}
         {!isLoggedIn && (
-          <p className="text-xs text-gray-400 mt-3 flex items-center gap-1.5">
+          <p className="text-xs text-white/60 mt-3 flex items-center gap-1.5">
             <i className="fa-solid fa-circle-info" />
             <span>
-              <a href="/login" className="text-primary font-medium underline">Sign in</a> or{" "}
-              <a href="/signup" className="text-primary font-medium underline">create an account</a>{" "}
+              <a href="/login" className="text-[#F59E0B] font-medium underline">Sign in</a> or{" "}
+              <a href="/signup" className="text-[#F59E0B] font-medium underline">create an account</a>{" "}
               to apply and save jobs.
             </span>
           </p>
@@ -299,8 +329,8 @@ const salary = formatSalary(salaryRange);
 
         {/* Match score error */}
         {isJobSeeker && matchError && (
-          <div className="mt-3 alert alert-error py-2 text-xs">
-            <i className="fa-solid fa-circle-xmark" /> {matchError}
+          <div className="mt-3 alert alert-error py-2 text-xs bg-[#0F172A] border border-[#F59E0B]/30 text-white">
+            <i className="fa-solid fa-circle-xmark text-[#F59E0B]" /> {matchError}
           </div>
         )}
 

@@ -26,7 +26,7 @@ export default function UserPublicProfile() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#080818] pt-24 pb-16 px-4">
+      <div className="min-h-screen bg-[#0F172A] pt-24 pb-16 px-4">
         <div className="max-w-3xl mx-auto">
           <ProfileSkeleton />
         </div>
@@ -36,13 +36,13 @@ export default function UserPublicProfile() {
 
   if (!user) {
     return (
-      <div className="min-h-screen bg-[#080818] pt-24 px-4 flex items-center justify-center">
+      <div className="min-h-screen bg-[#0F172A] pt-24 px-4 flex items-center justify-center">
         <div className="text-center">
           <h2 className="font-display font-bold text-white text-2xl mb-2">Profile Not Found</h2>
-          <p className="text-surface-400 text-sm mb-6">
+          <p className="text-white/70 text-sm mb-6">
             The candidate profile you are looking for is private or does not exist.
           </p>
-          <Link to="/jobs" className="btn-neon inline-flex items-center gap-2">
+          <Link to="/jobs" className="btn-neon inline-flex items-center gap-2 font-bold">
             Explore Openings
           </Link>
         </div>
@@ -66,14 +66,14 @@ export default function UserPublicProfile() {
   } = profile;
 
   return (
-    <div className="min-h-screen bg-[#080818] pt-20 pb-16">
+    <div className="min-h-screen bg-[#FFFFFF] pt-20 pb-16 text-[#0F172A]">
       <div className="max-w-3xl mx-auto px-4 space-y-6">
         {/* Profile Card Header */}
-        <div className="gaming-card overflow-hidden">
-          <div className="profile-banner" />
-          <div className="px-6 pb-6 pt-0 relative">
+        <div className="bg-[#FFFFFF] rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+          <div className="profile-banner bg-slate-100 border-b border-slate-200" />
+          <div className="px-6 pb-6 pt-0 relative bg-[#FFFFFF]">
             <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4 -mt-12 mb-4">
-              <div className="w-24 h-24 rounded-2xl bg-slate-900 border-4 border-slate-900 shadow-2xl overflow-hidden flex items-center justify-center">
+              <div className="w-24 h-24 rounded-2xl bg-white border-4 border-white shadow-xl overflow-hidden flex items-center justify-center">
                 <img
                   src={getProfilePictureUrl(profilePicture)}
                   alt={name}
@@ -92,7 +92,7 @@ export default function UserPublicProfile() {
                       href={resolvedResumeUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="btn-neon px-4 py-2 text-xs flex items-center gap-2"
+                      className="btn-neon px-4 py-2 text-xs flex items-center gap-2 font-bold"
                     >
                       <FileText size={15} />
                       View Resume
@@ -110,24 +110,24 @@ export default function UserPublicProfile() {
             </div>
 
             <div className="flex items-center gap-2">
-              <h1 className="text-2xl font-display font-bold text-white">{name}</h1>
-              <CheckCircle2 size={18} className="text-emerald-400 shrink-0" />
+              <h1 className="text-2xl font-display font-bold text-[#0F172A]">{name}</h1>
+              <CheckCircle2 size={18} className="text-[#EA580C] shrink-0" />
             </div>
 
-            <p className="text-indigo-300 font-medium text-sm mt-0.5">
+            <p className="text-[#EA580C] font-bold text-sm mt-0.5">
               {primaryRole || "Job Seeker"}
             </p>
 
-            <div className="flex flex-wrap items-center gap-4 text-xs text-surface-400 mt-2">
+            <div className="flex flex-wrap items-center gap-4 text-xs text-[#64748B] mt-2">
               {location && (
                 <span className="flex items-center gap-1">
-                  <MapPin size={13} className="text-indigo-400" />
+                  <MapPin size={13} className="text-[#EA580C]" />
                   {location}
                 </span>
               )}
               {yearsOfExperience !== undefined && (
                 <span className="flex items-center gap-1">
-                  <Briefcase size={13} className="text-indigo-400" />
+                  <Briefcase size={13} className="text-[#EA580C]" />
                   {yearsOfExperience} years experience
                 </span>
               )}
@@ -135,7 +135,7 @@ export default function UserPublicProfile() {
 
             {/* Social Links */}
             {socialProfiles && (
-              <div className="flex flex-wrap gap-3 mt-4 pt-4 border-t border-white/10">
+              <div className="flex flex-wrap gap-3 mt-4 pt-4 border-t border-slate-100">
                 {socialProfiles.linkedin && (
                   <a
                     href={socialProfiles.linkedin.startsWith("http") ? socialProfiles.linkedin : `https://${socialProfiles.linkedin}`}
@@ -173,16 +173,16 @@ export default function UserPublicProfile() {
 
         {/* Bio */}
         {bio && (
-          <div className="gaming-card p-6">
-            <h3 className="font-display font-bold text-white text-base mb-3">About Candidate</h3>
-            <p className="text-surface-300 text-sm leading-relaxed whitespace-pre-line">{bio}</p>
+          <div className="bg-[#FFFFFF] rounded-2xl border border-slate-200 p-6 shadow-sm">
+            <h3 className="font-display font-bold text-[#EA580C] text-base mb-3">About Candidate</h3>
+            <p className="text-[#334155] text-sm leading-relaxed whitespace-pre-line font-medium">{bio}</p>
           </div>
         )}
 
         {/* Skills */}
         {skills.length > 0 && (
-          <div className="gaming-card p-6">
-            <h3 className="font-display font-bold text-white text-base mb-4">Verified Skills</h3>
+          <div className="bg-[#FFFFFF] rounded-2xl border border-slate-200 p-6 shadow-sm">
+            <h3 className="font-display font-bold text-[#EA580C] text-base mb-4">Verified Skills</h3>
             <div className="flex flex-wrap gap-2">
               {skills.map((skill: string) => (
                 <span key={skill} className="skill-tag selected">
@@ -195,31 +195,53 @@ export default function UserPublicProfile() {
 
         {/* Work Experience */}
         {workExperience.length > 0 && (
-          <div className="gaming-card p-6">
-            <h3 className="font-display font-bold text-white text-base mb-4">Experience</h3>
+          <div className="bg-[#FFFFFF] rounded-2xl border border-slate-200 p-6 shadow-sm">
+            <h3 className="font-display font-bold text-[#EA580C] text-base mb-4">Experience</h3>
             <div className="space-y-4">
-              {workExperience.map((exp: WorkExperience, idx: number) => (
-                <div key={idx} className="exp-card">
-                  <h4 className="font-bold text-white text-sm">{exp.jobTitle || "Role"}</h4>
-                  <p className="text-xs text-indigo-300">{(exp.company as any)?.name || "Company"}</p>
-                  {(exp as any).description && (
-                    <p className="text-xs text-surface-400 mt-2 leading-relaxed">{(exp as any).description}</p>
-                  )}
-                </div>
-              ))}
+              {workExperience.map((exp: any, idx: number) => {
+                const companyName = typeof exp.company === "object"
+                  ? (exp.company?.name || exp.company?.companyName || "Company")
+                  : (exp.company || exp.companyName || "Company");
+                const roleTitle = exp.role || exp.jobTitle || exp.title || "Role / Position";
+                const isCurrent = Boolean(exp.currentlyWorking || exp.isCurrent || !exp.endDate);
+                const startDate = exp.startDate ? String(exp.startDate).split("T")[0] : (exp.startYear ? String(exp.startYear) : null);
+                const endDate = isCurrent ? "Present" : (exp.endDate ? String(exp.endDate).split("T")[0] : (exp.endYear ? String(exp.endYear) : null));
+
+                return (
+                  <div key={idx} className="bg-slate-50 border border-slate-200 p-4 rounded-xl">
+                    <div className="flex items-start justify-between gap-2 mb-1">
+                      <h4 className="font-bold text-[#0F172A] text-sm">{roleTitle}</h4>
+                      {isCurrent && (
+                        <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-[#F59E0B]/15 border border-[#F59E0B]/40 text-[#EA580C] shrink-0">
+                          Currently working here
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-[#EA580C] font-bold">{companyName}</p>
+                    {(startDate || endDate) && (
+                      <p className="text-[11px] text-[#64748B] mt-1">
+                        {startDate || "—"} to {endDate || "Present"}
+                      </p>
+                    )}
+                    {exp.description && (
+                      <p className="text-xs text-[#334155] mt-2 leading-relaxed font-medium">{exp.description}</p>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
         )}
 
         {/* Education */}
         {education.length > 0 && (
-          <div className="gaming-card p-6">
-            <h3 className="font-display font-bold text-white text-base mb-4">Education</h3>
+          <div className="bg-[#FFFFFF] rounded-2xl border border-slate-200 p-6 shadow-sm">
+            <h3 className="font-display font-bold text-[#EA580C] text-base mb-4">Education</h3>
             <div className="space-y-4">
               {education.map((edu: Education, idx: number) => (
-                <div key={idx} className="exp-card">
-                  <h4 className="font-bold text-white text-sm">{edu.institution || "University"}</h4>
-                  <p className="text-xs text-indigo-300">
+                <div key={idx} className="bg-slate-50 border border-slate-200 p-4 rounded-xl">
+                  <h4 className="font-bold text-[#0F172A] text-sm">{edu.institution || "University"}</h4>
+                  <p className="text-xs text-[#EA580C] font-bold">
                     {edu.degree} {edu.fieldOfStudy ? `in ${edu.fieldOfStudy}` : ""}
                   </p>
                 </div>

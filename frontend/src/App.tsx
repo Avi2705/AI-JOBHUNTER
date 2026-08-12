@@ -16,7 +16,7 @@ function App() {
   const { isLoading } = useAppSelector((s) => s.auth);
 
   useEffect(() => {
-    updateUser();
+    updateUser(true);
   }, [updateUser]);
 
   const hideNavbar =
@@ -26,25 +26,24 @@ function App() {
   if (isLoading) {
     return (
       <div
-        data-theme="jobhunter-dark"
-        className="min-h-screen flex items-center justify-center"
-        style={{ background: "var(--bg-base)" }}
+        className="min-h-screen flex items-center justify-center bg-[#FFFFFF] text-[#0F172A]"
+        style={{ background: "#FFFFFF" }}
       >
         <div className="flex flex-col items-center gap-5">
           <div className="relative">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-700 flex items-center justify-center shadow-lg">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <div className="w-14 h-14 rounded-2xl bg-[#F59E0B] flex items-center justify-center shadow-lg">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0F172A" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="2" y="7" width="20" height="14" rx="2" ry="2"/>
                 <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
               </svg>
             </div>
-            <div className="absolute -inset-1 rounded-2xl bg-indigo-500/20 blur-md -z-10" />
+            <div className="absolute -inset-1 rounded-2xl bg-[#F59E0B]/20 blur-md -z-10" />
           </div>
           <div className="flex gap-1.5">
             {[0, 1, 2].map((i) => (
               <div
                 key={i}
-                className="w-2 h-2 rounded-full bg-indigo-500"
+                className="w-2 h-2 rounded-full bg-[#F59E0B]"
                 style={{ animation: `pulse 1.2s ease-in-out ${i * 0.2}s infinite` }}
               />
             ))}
@@ -62,22 +61,22 @@ function App() {
 
   return (
     <ThemeProvider>
-      <div data-theme="jobhunter-dark" className="font-sans antialiased min-h-screen" style={{ background: "var(--bg-base)" }}>
+      <div className="font-sans antialiased min-h-screen bg-[#FFFFFF] text-[#0F172A]" style={{ background: "#FFFFFF" }}>
         <Toaster
           position="top-right"
           toastOptions={{
             duration: 4000,
             style: {
-              background: "#111128",
-              color: "#e0e7ff",
-              border: "1px solid rgba(79,70,229,0.3)",
+              background: "#1E293B",
+              color: "#FFFFFF",
+              border: "1px solid rgba(245,158,11,0.3)",
               borderRadius: "12px",
               fontSize: "0.875rem",
               fontWeight: "500",
-              boxShadow: "0 8px 32px rgba(0,0,0,0.4), 0 0 20px rgba(79,70,229,0.1)",
+              boxShadow: "0 8px 32px rgba(0,0,0,0.4)",
             },
-            success: { iconTheme: { primary: "#10b981", secondary: "#111128" } },
-            error:   { iconTheme: { primary: "#ef4444", secondary: "#111128" } },
+            success: { iconTheme: { primary: "#F59E0B", secondary: "#0F172A" } },
+            error:   { iconTheme: { primary: "#EF4444", secondary: "#0F172A" } },
           }}
         />
         {!hideNavbar && <Navbar />}
